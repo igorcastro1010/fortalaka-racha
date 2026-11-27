@@ -45,3 +45,15 @@ Fluxo: bug reportado → Graphify query → Playwright MCP reproduz → Chrome D
 - MCPs locais: `playwright` e `chrome-devtools`; configuração no Codex deste PC, sem credenciais no Git. Reinicie a sessão do Codex se os novos servidores ainda não aparecerem como ferramentas.
 - Prefira localhost quando disponível. Em produção, faça apenas navegação segura; sem login autorizado, limite o teste às páginas públicas. Não altere rodadas reais nem cadastre dados falsos para diagnóstico.
 - Use perfis isolados; mantenha sessões, cookies, traces e saídas do navegador fora do repositório. Graphify permanece local e ignorado; a integração existente está em `.codex/skills/graphify/`.
+
+## RTK para saídas do terminal
+
+Quando o RTK estiver no PATH (`rtk --version`), use-o explicitamente no terminal deste projeto para reduzir saídas repetitivas:
+
+- Git: `rtk git status` e `rtk git diff`. Use `git diff` para revisar o diff completo antes de commitar.
+- Lint: `rtk lint npm run lint -- --max-warnings 0`.
+- Testes: `rtk test node --test tests/sorteio.test.mjs tests/ranking.test.mjs`. Preserve os testes e argumentos exigidos pela tarefa.
+- Diagnóstico detalhado: repita o comando original quando a saída resumida for insuficiente. Se o RTK estiver indisponível, use os comandos originais.
+- Economia estimada nas saídas processadas: `rtk gain`.
+
+O uso é manual, sem hook do RTK. Consulte o Graphify conforme as instruções acima. Para instalar o binário local, use as [releases oficiais do RTK](https://github.com/rtk-ai/rtk/releases).
