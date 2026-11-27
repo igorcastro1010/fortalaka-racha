@@ -3,8 +3,6 @@
 import { RefreshCw, Shuffle, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EmptyState, LoadingCards } from "@/components/ui/ScreenState";
-import { PlayerAvatar } from "@/components/players/PlayerAvatar";
-import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { ViewTabs } from "@/components/ui/ViewTabs";
 import { useConfirmation } from "@/components/ui/useConfirmation";
 import { isOrganizer, type Profile } from "@/lib/auth/roles";
@@ -12,8 +10,9 @@ import { createClient } from "@/lib/supabase/client";
 import { useLiveRefresh } from '@/components/live/useLiveRefresh';
 import { readRoundView, retryView } from '@/lib/live/reads';
 import { readMemory } from '@/lib/live/cache';
-import { drawTeams, getTeamCount, hasCompleteTeams, swapPlayers, type DrawTeam, type TeamDraw, type TeamPlayer } from "@/lib/teams/draw";
+import { drawTeams, getTeamCount, hasCompleteTeams, swapPlayers, type TeamDraw, type TeamPlayer } from "@/lib/teams/draw";
 import { confirmTeams, getCurrentRoundTeamsState, saveDraftTeams, type RoundStatus, type RoundTeamsState } from "@/lib/teams/repository";
+import { TeamCard } from "./TeamCard";
 
 type TeamsScreenProps = {
   profile: Profile;
@@ -361,46 +360,6 @@ function OrganizerControls({
   );
 }
 
-function TeamCard({
-  team,
-  currentPlayerId,
-  selectedPlayerId,
-  adjustMode,
-  onPlayerClick,
-}: {
-  team: DrawTeam;
-  currentPlayerId: string;
-  selectedPlayerId: string | null;
-  adjustMode: boolean;
-  onPlayerClick: (player: TeamPlayer) => void;
-}) {
-  return (
-    <Card className="space-y-2 border-t-2 border-neutral-950">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h3 className="break-words text-lg font-black">{team.name}</h3>
-          <p className="text-xs font-black uppercase tracking-normal text-zinc-500">{team.players.length} jogadores</p>
-        </div>
-        <span className="rounded-full bg-neutral-950 px-3 py-1 text-xs font-black text-white">
-          #{String(team.number).padStart(2, "0")}
-        </span>
-      </div>
-      <div className="divide-y divide-zinc-100">
-        {team.players.map((player) => (
-          <PlayerPill
-            key={player.id}
-            player={player}
-            isCurrentPlayer={player.jogadorId === currentPlayerId}
-            selected={selectedPlayerId === player.id}
-            clickable={adjustMode}
-            onClick={() => onPlayerClick(player)}
-          />
-        ))}
-      </div>
-    </Card>
-  );
-}
-
 function RoundStatusBadge({ status }: { status: RoundStatus }) {
   const labels: Record<RoundStatus, string> = {
     aberto: "Rodada aberta",
@@ -415,41 +374,6 @@ function RoundStatusBadge({ status }: { status: RoundStatus }) {
       <Users size={16} aria-hidden="true" className="text-zinc-500" />
       <p className="text-xs font-bold">{labels[status]}</p>
     </div>
-  );
-}
-
-function PlayerPill({
-  player,
-  isCurrentPlayer = false,
-  selected = false,
-  clickable = false,
-  onClick,
-}: {
-  player: TeamPlayer;
-  isCurrentPlayer?: boolean;
-  selected?: boolean;
-  clickable?: boolean;
-  onClick?: () => void;
-}) {
-  if (!clickable) return (
-    <div data-current-player={isCurrentPlayer ? "true" : undefined} className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg py-1 ${isCurrentPlayer ? "bg-emerald-100 px-2" : "bg-transparent"}`}>
-      <PlayerIdentity playerId={player.jogadorId} name={player.name} avatarUrl={player.avatarUrl} size="sm" className="flex-1 text-neutral-950 [&>span]:font-black [&>span]:leading-snug" />
-      {isCurrentPlayer && <span className="shrink-0 text-xs font-bold text-emerald-800">Você</span>}
-    </div>
-  );
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={!clickable}
-      className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg py-1 text-left transition ${
-        isCurrentPlayer ? "bg-emerald-100 px-2" : selected ? "bg-red-50" : "bg-transparent"
-      } ${selected ? "ring-2 ring-red-500" : ""} ${clickable ? "active:scale-[0.99]" : "cursor-default"}`}
-    >
-      <PlayerAvatar name={player.name} avatarUrl={player.avatarUrl} size="sm" />
-      <span className="min-w-0 flex-1 break-words text-sm font-black leading-snug text-neutral-950">{player.name}</span>
-      {isCurrentPlayer && <span className="shrink-0 text-xs font-bold text-emerald-800">Você</span>}
-    </button>
   );
 }
 
