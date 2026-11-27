@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { AuthShell } from "@/components/auth/AuthShell";
-import { createClient } from "@/lib/supabase/client";
+import { signUp } from "@/lib/auth/browser-session";
 
 export function SignupForm({ initialError }: { initialError?: string }) {
   const router = useRouter();
@@ -64,8 +64,7 @@ export function SignupForm({ initialError }: { initialError?: string }) {
     setIsLoading(true);
 
     try {
-      const supabase = createClient();
-      const { data, error: signupError } = await supabase.auth.signUp({
+      const { data, error: signupError } = await signUp({
         email: email.trim(),
         password,
         options: {

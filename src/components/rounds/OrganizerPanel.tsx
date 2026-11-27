@@ -4,10 +4,9 @@ import { ArrowRight, RefreshCw, ShieldCheck } from "lucide-react";
 import { isOrganizer, type Profile } from "@/lib/auth/roles";
 import type { RoundDetails } from "@/lib/rounds/repository";
 import type { MatchesState } from "@/lib/matches/repository";
-import { getCurrentRoundTeamsState } from "@/lib/teams/repository";
+import { fetchRoundTeamsState } from "@/lib/teams/browser-operations";
 import { getEvaluationProgress } from "@/lib/ratings/repository";
 import { buildOrganizerOverview, type OrganizerDestination } from "@/lib/rounds/organizer-overview";
-import { createClient } from "@/lib/supabase/client";
 import { useViewData } from '@/components/live/useViewData';
 import { RoundProgress } from "./RoundProgress";
 
@@ -39,7 +38,7 @@ function dateLabel(value: string | null) {
 }
 
 function OrganizerRoundPanel({ round, matches, matchesError, loading, onRefresh, onNavigate }: Props & { round: RoundDetails }) {
-  const teams = useViewData('current-teams', ['round', 'teams', 'profile'], signal => getCurrentRoundTeamsState(createClient(), round, signal));
+  const teams = useViewData('current-teams', ['round', 'teams', 'profile'], signal => fetchRoundTeamsState(round, signal));
   const evaluations = useViewData(`evaluation-progress:${round.roundId}`, ['round', 'ratings'], signal => getEvaluationProgress(round.roundId, signal));
   const data = { teams: teams.data, evaluations: evaluations.data };
   const view = buildOrganizerOverview(round, data?.teams ?? null, matches, data?.evaluations ?? null);

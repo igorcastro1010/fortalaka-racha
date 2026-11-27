@@ -1,5 +1,6 @@
 "use client";
 
+import { logError } from "@/lib/logger";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, History } from "lucide-react";
 import { getHistoricalRound, getRoundHistory, historyDate, type HistoricalRound, type HistoryPage } from "@/lib/results/round-history";
@@ -28,7 +29,7 @@ export function RoundHistory({ active, onDetailChange, onEditRound }: { active: 
     try {
       const next = await getRoundHistory(offset);
       if (mounted.current) setPage(previous => ({ hasMore: next.hasMore, rounds: offset ? [...(previous?.rounds ?? []), ...next.rounds.filter(row => !previous?.rounds.some(old => old.id === row.id))] : next.rounds }));
-    } catch (e) { console.error("Histórico de rodadas", e); if (mounted.current) setError("Não foi possível carregar o histórico. Tente novamente."); }
+    } catch (e) { logError("Histórico de rodadas", e); if (mounted.current) setError("Não foi possível carregar o histórico. Tente novamente."); }
     finally { busy.current = false; if (mounted.current) setLoading(false); }
   }
 
@@ -45,7 +46,7 @@ export function RoundHistory({ active, onDetailChange, onEditRound }: { active: 
     try {
       const data = await getHistoricalRound(id);
       if (mounted.current && current === sequence.current) { cache.current.set(id, data); setDetail(data); requestAnimationFrame(() => title.current?.focus()); }
-    } catch (e) { console.error("Detalhe da rodada", e); if (mounted.current && current === sequence.current) setError("Não foi possível carregar esta rodada. Tente novamente."); }
+    } catch (e) { logError("Detalhe da rodada", e); if (mounted.current && current === sequence.current) setError("Não foi possível carregar esta rodada. Tente novamente."); }
     finally { if (current === sequence.current) { busy.current = false; if (mounted.current) setLoading(false); } }
   }
 

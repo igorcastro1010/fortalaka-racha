@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { getPlayerStatistics, type PlayerStatistics } from "@/lib/matches/repository";
-import { createClient } from "@/lib/supabase/client";
+import { readPlayerRatings } from "@/lib/ratings/repository";
 import { attributes, type RatingSummary } from "@/lib/ratings/summary";
 import { comparisonMetrics } from "@/lib/players/comparison";
 
@@ -27,10 +27,9 @@ export function PlayerComparison({ initialA = "", initialB = "", viewerId, organ
   }, [attempt]);
   useEffect(() => {
     let active = true;
-    const client = createClient();
     Promise.allSettled([a, b].map(async id => {
       if (!id || (!organizer && id !== viewerId) || !players.some(p => p.jogador_id === id)) return null;
-      const { data, error } = await client.rpc("medias_jogador", { p_jogador: id });
+      const { data, error } = await readPlayerRatings(id);
       if (error) throw error;
       const row = data?.[0] as RatingSummary | undefined;
       return row && row.quantidade >= 2 ? row : null;

@@ -1,8 +1,9 @@
 "use client";
 
+import { logError } from "@/lib/logger";
 import { useEffect, useState } from "react";
 import type { Profile } from "@/lib/auth/roles";
-import { createClient } from "@/lib/supabase/client";
+import { saveProfilePhoto } from "@/lib/players/avatar-repository";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { Camera } from "lucide-react";
 import { readAvatarView } from '@/lib/live/reads';
@@ -29,24 +30,11 @@ export function ProfilePhoto({ profile }: { profile: Profile }) {
     const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
     if (!extensions[file.type] || file.size > 2097152) { setError("Escolha uma foto PNG, JPEG ou WebP de até 2 MB."); return; }
     setBusy(true);
-    const client = createClient();
-    const path = `${profile.id}/${crypto.randomUUID()}.${extensions[file.type]}`;
-    let uploaded = false;
     try {
-      const { data: { user }, error: authError } = await client.auth.getUser();
-      if (authError || user?.id !== profile.id) throw new Error("Entre novamente para alterar sua foto.");
-      const result = await client.storage.from("avatars").upload(path, file, { contentType: file.type, upsert: false });
-      if (result.error) throw new Error("Não foi possível enviar a foto. Confira o bucket avatars e suas policies.");
-      uploaded = true;
-      const { data: { publicUrl } } = client.storage.from("avatars").getPublicUrl(path);
-      const resultProfile = await client.from("profiles").update({ avatar_url: publicUrl }).eq("id", user.id).select("avatar_url").single();
-      if (resultProfile.error) throw new Error("Não foi possível salvar a URL da foto no perfil.");
-      setUrl(resultProfile.data.avatar_url); setMessage("Foto salva. Ela aparecerá na rodada e nos times.");
+      setUrl(await saveProfilePhoto(profile.id, file, extensions[file.type]));
+      setMessage("Foto salva. Ela aparecerá na rodada e nos times.");
     } catch (e) {
-      if (uploaded) {
-        try { await client.storage.from("avatars").remove([path]); } catch { /* Preserve o erro original do salvamento. */ }
-      }
-      console.error("Foto do perfil", e);
+      logError("Foto do perfil", e);
       setError("Não foi possível salvar sua foto. Tente novamente.");
     } finally { setBusy(false); }
   }

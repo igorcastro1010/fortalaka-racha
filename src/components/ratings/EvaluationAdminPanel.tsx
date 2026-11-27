@@ -1,5 +1,6 @@
 "use client";
 
+import { logError } from "@/lib/logger";
 import { Star } from "lucide-react";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { type EvaluationPending } from "@/lib/ratings/repository";
@@ -46,7 +47,7 @@ export function EvaluationAdminPanel({ roundId, organizer, roundStatus, onOpenEv
             if (active && currentRequest === readSequence.current) { setPending(people); setPendingError(""); }
           } catch (e) {
             if (!active || controller.signal.aborted) return;
-            console.error("Pendências de avaliações", e);
+            logError("Pendências de avaliações", e);
             if (active && currentRequest === readSequence.current) { setPending(null); setPendingError("Não foi possível carregar as pendências."); }
           }
         } else {
@@ -55,7 +56,7 @@ export function EvaluationAdminPanel({ roundId, organizer, roundStatus, onOpenEv
         }
       } catch (e) {
         if (!active || controller.signal.aborted) return;
-        console.error("Progresso de avaliações", e);
+        logError("Progresso de avaliações", e);
         if (active && currentRequest === readSequence.current) setError("Não foi possível carregar as avaliações. Tente novamente.");
       }
     }
@@ -81,7 +82,7 @@ export function EvaluationAdminPanel({ roundId, organizer, roundStatus, onOpenEv
       onUpdated?.();
       setMessage(open ? "Avaliacoes abertas." : "Avaliacoes fechadas.");
     } catch (e) {
-      console.error("Alterar avaliações", e);
+      logError("Alterar avaliações", e);
       setError("Não foi possível alterar as avaliações. Tente novamente.");
     } finally {
       busyRef.current = false;

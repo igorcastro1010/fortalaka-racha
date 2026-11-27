@@ -42,7 +42,7 @@ import { OwnRegistration } from "@/components/rounds/OwnRegistration";
 import { PixSettingsForm } from "@/components/rounds/PixSettingsForm";
 import { isOrganizer, type Profile } from "@/lib/auth/roles";
 import { getEvaluationState } from "@/lib/ratings/repository";
-import { createClient } from "@/lib/supabase/client";
+import { signOutBrowserSession } from "@/lib/auth/browser-session";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { cleanupPushOnLogout } from "@/lib/notifications/push";
 
@@ -260,7 +260,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
     setSignOutError('');
     try { await cleanupPushOnLogout(); } catch { /* Push indisponível não pode impedir sair da conta. */ }
     try {
-      const { error } = await createClient().auth.signOut();
+      const { error } = await signOutBrowserSession();
       if (error) throw error;
       router.replace("/login");
       router.refresh();

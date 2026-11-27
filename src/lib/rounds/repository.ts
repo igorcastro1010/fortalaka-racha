@@ -1,3 +1,4 @@
+import { logError } from "@/lib/logger";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { RoundParticipant, RoundStatus } from "@/lib/teams/repository";
 import { createClient } from "@/lib/supabase/client";
@@ -233,7 +234,7 @@ export async function setOwnRegistration(roundId: string, join: boolean, payment
     const { error } = await createClient().rpc("inscricao_rodada", { p_racha: roundId, p_tipo: "linha", p_entrar: join, ...(paymentsAvailable ? { p_forma_pagamento: paymentMethod ?? null } : {}) });
     if (error) throw error;
   } catch (error) {
-    console.error("Falha ao atualizar inscrição da rodada", { code: typeof error === "object" && error !== null && "code" in error ? error.code : "UNKNOWN" });
+    logError("Falha ao atualizar inscrição da rodada", { code: typeof error === "object" && error !== null && "code" in error ? error.code : "UNKNOWN" });
     throw new Error(join ? "Não foi possível entrar na lista. Tente novamente." : "Não foi possível sair da lista. Tente novamente.");
   }
 }

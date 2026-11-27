@@ -1,8 +1,9 @@
 "use client";
 
+import { logError } from "@/lib/logger";
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { createRound, type RoundDetails } from "@/lib/rounds/repository";
+import { saveRound } from "@/lib/rounds/browser-operations";
+import type { RoundDetails } from "@/lib/rounds/repository";
 
 export function RoundForm({ round, onSaved, onEditingChange }: { round?: RoundDetails; onSaved: () => Promise<void>; onEditingChange?: (editing: boolean) => void }) {
   const [date, setDate] = useState(round?.date ?? "");
@@ -17,13 +18,9 @@ export function RoundForm({ round, onSaved, onEditingChange }: { round?: RoundDe
     event.preventDefault(); if (busy) return;
     setBusy(true); setError("");
     try {
-      const client = createClient();
-      if (round) {
-        const { error } = await client.from("rachas").update({ data: date, horario: time, endereco: address.trim() }).eq("id", round.roundId);
-        if (error) throw error;
-      } else await createRound(client, { name: "Racha Fortalaka", date, time, address: address.trim() });
+      await saveRound(round, date, time, address.trim());
       await onSaved();
-    } catch (e) { console.error("Salvar rodada", e); setError("Não foi possível salvar a rodada. Tente novamente."); }
+    } catch (e) { logError("Salvar rodada", e); setError("Não foi possível salvar a rodada. Tente novamente."); }
     finally { setBusy(false); }
   }
   return <form onSubmit={save} className="space-y-4 py-4">

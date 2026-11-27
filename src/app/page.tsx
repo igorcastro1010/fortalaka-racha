@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { FortalakaApp } from "@/components/app/FortalakaApp";
 import { getCurrentUserProfile } from "@/lib/auth/get-profile";
-import { createClient } from "@/lib/supabase/server";
+import { signOutServerSession } from "@/lib/auth/server-session";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -16,8 +16,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   }
 
   if (!profile.active) {
-    const supabase = await createClient();
-    await supabase.auth.signOut();
+    await signOutServerSession();
     redirect("/login");
   }
 

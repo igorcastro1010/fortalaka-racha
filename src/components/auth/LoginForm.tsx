@@ -5,8 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { AuthShell } from "@/components/auth/AuthShell";
-import { createClient } from "@/lib/supabase/client";
-import type { Profile } from "@/lib/auth/roles";
+import { readSignInProfile, sendPasswordRecovery, signInWithPassword, signOutBrowserSession } from "@/lib/auth/browser-session";
 
 export function LoginForm({ initialError }: { initialError?: string }) {
   const router = useRouter();
@@ -24,8 +23,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
     setIsLoading(true);
 
     try {
-      const supabase = createClient();
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+      const { data, error: signInError } = await signInWithPassword({
         email,
         password,
       });
@@ -35,16 +33,12 @@ export function LoginForm({ initialError }: { initialError?: string }) {
         return;
       }
 
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("id, name, email, role, active")
-        .eq("id", data.user.id)
-        .maybeSingle<Profile>();
+      const { data: profile, error: profileError } = await readSignInProfile(data.user.id);
 
       if (profileError) { setError('Não foi possível consultar seu perfil agora. Tente novamente.'); return; }
       if (!profile) { setError('Seu perfil não foi encontrado. Procure um dos organizadores.'); return; }
       if (!profile?.active) {
-        await supabase.auth.signOut();
+        await signOutBrowserSession();
         setError("Seu acesso esta desativado. Procure um dos organizadores.");
         return;
       }
@@ -70,8 +64,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
     setIsSendingReset(true);
 
     try {
-      const supabase = createClient();
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      const { error: resetError } = await sendPasswordRecovery(email, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { logError } from "@/lib/logger";
 import { useRef, useState } from "react";
 import { Check, Minus, Plus, Undo2, UserRoundPen } from "lucide-react";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
@@ -40,7 +41,7 @@ export function LiveMatchScoring({ match, roundId, disabled, roundClosed, onSave
       const hit = teams.find(item => match[item.score] === 1 && next[item.score] === 2);
       if (match.status === "aberta" && !roundClosed && hit && ownVersion) onGoalLimit(hit.label);
     } catch (e) {
-      console.error("Falha no lançamento ao vivo", e);
+      logError("Falha no lançamento ao vivo", e);
       setUndo(null);
       setError("Não foi possível confirmar o lançamento. Atualize a partida antes de continuar.");
     } finally { lock.current = false; setBusy(false); }
@@ -50,7 +51,7 @@ export function LiveMatchScoring({ match, roundId, disabled, roundClosed, onSave
     if (lock.current || disabled) return;
     lock.current = true; setBusy(true);
     try { onSaved(await getRoundMatches(roundId)); setUndo(null); setError(""); setNotice("Partida atualizada."); }
-    catch (e) { console.error("Falha ao reler partida", e); setError("Não foi possível atualizar a partida. Tente novamente."); }
+    catch (e) { logError("Falha ao reler partida", e); setError("Não foi possível atualizar a partida. Tente novamente."); }
     finally { lock.current = false; setBusy(false); }
   }
 

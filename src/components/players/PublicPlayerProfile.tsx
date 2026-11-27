@@ -1,5 +1,6 @@
 "use client";
 
+import { logError } from "@/lib/logger";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { getPublicPlayer, type PublicPlayer } from "@/lib/players/public-profile";
@@ -21,7 +22,7 @@ export function PublicPlayerProfile({ playerId, viewer, onBack }: { playerId: st
     getPublicPlayer(playerId, canReadAttributes).then(data => {
       if (active) { setPlayer(data); setError(""); }
     }).catch(e => {
-      console.error("Perfil público", e);
+      logError("Perfil público", e);
       if (active) setError("Não foi possível carregar este jogador. Tente novamente.");
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };

@@ -11,13 +11,10 @@ const eslintConfig = defineConfig([
     files: ["src/**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
     plugins: { quality },
     rules: {
-      // Baseline: 2 files over the line budget.
-      "quality/max-lines": ["warn", { max: 350 }],
-      // Baseline: 24 direct console calls.
-      "quality/no-direct-console": "warn",
-      // Baseline: 15 presentation imports of the Supabase client.
+      "quality/max-lines": ["error", { max: 350 }],
+      "quality/no-direct-console": ["error", { logger: "@/lib/logger" }],
       "quality/no-direct-data-access": [
-        "warn",
+        "error",
         {
           modules: ["@/lib/supabase/client", "@/lib/supabase/server"],
           bindings: ["createClient"],
@@ -26,6 +23,10 @@ const eslintConfig = defineConfig([
         },
       ],
     },
+  },
+  {
+    files: ["src/lib/logger.ts"],
+    rules: { "quality/no-direct-console": "off" }, // The logging adapter owns console output.
   },
   {
     files: ["eslint-rules/**/*.cjs"],

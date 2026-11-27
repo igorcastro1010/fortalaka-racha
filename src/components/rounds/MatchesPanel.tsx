@@ -1,5 +1,6 @@
 "use client";
 
+import { logError } from "@/lib/logger";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createMatch, createNextMatch, getRoundMatches, saveMatch, type Match, type MatchesState } from "@/lib/matches/repository";
 import { Trophy } from "lucide-react";
@@ -72,7 +73,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
       if (active && request === readSequence.current) { setState(data); setError(""); }
     }).catch(e => {
       if (!active || controller.signal.aborted) return;
-      console.error("Falha ao carregar partidas", e);
+      logError("Falha ao carregar partidas", e);
       if (active && request === readSequence.current) setError("Não foi possível carregar as partidas. Tente novamente.");
     }).finally(() => {
       if (active) setLoading(false);
@@ -94,7 +95,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
     ++readSequence.current;
     setBusy(true); setError("");
     try { setState(await getRoundMatches(roundId)); }
-    catch (e) { console.error("Falha ao atualizar partidas", e); setError("Não foi possível atualizar as partidas. Tente novamente."); }
+    catch (e) { logError("Falha ao atualizar partidas", e); setError("Não foi possível atualizar as partidas. Tente novamente."); }
     finally { setBusy(false); }
   }
 
@@ -120,7 +121,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
       setTeamB("");
       setMessage("Partida criada com os jogadores dos times confirmados.");
     } catch (e) {
-      console.error("Falha ao criar partida", e);
+      logError("Falha ao criar partida", e);
       setError("Não foi possível criar a partida. Atualize e tente novamente.");
     } finally {
       setBusy(false);
@@ -161,7 +162,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
       if (status !== "aberta") { setView("history"); setHistoryMatchesExpanded(true); onHistoryViewChange?.(true); }
       setMessage(result.aviso ? `Partida salva. ${result.aviso}` : status === "finalizada" ? "Partida finalizada. Estatisticas atualizadas." : "Partida salva.");
     } catch (e) {
-      console.error("Falha ao salvar partida", e);
+      logError("Falha ao salvar partida", e);
       setError("Não foi possível salvar a partida. Seus lançamentos foram mantidos para tentar novamente.");
     } finally {
       saving.current = false;

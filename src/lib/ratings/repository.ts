@@ -97,3 +97,7 @@ export async function setRoundEvaluationsOpen(roundId: string, open: boolean): P
   check(error);
   return data as EvaluationProgress;
 }
+
+export function readPlayerRatings(playerId: string, signal?: AbortSignal) {
+  return withReadSignal(createClient().rpc("medias_jogador", { p_jogador: playerId }), signal);
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { logError } from "@/lib/logger";
 import { Copy, Eye, Share2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { buildRoundShareTextFromSummary, getRoundShareSummary, getWhatsAppShareUrl, type RoundLeader, type RoundShareSource, type RoundShareSummary } from "@/lib/results/round-share";
@@ -46,7 +47,7 @@ export function RoundShareCard({ roundId, source, summary: providedSummary, comp
     if (busy) return;
     setBusy(true); setError(""); setMessage("");
     try { await copyRoundShareText(text); setMessage("Resultado copiado ✓"); }
-    catch (e) { console.error("Falha ao copiar resultado", e); setError("Não foi possível copiar o resultado. Abra o resumo e tente novamente."); }
+    catch (e) { logError("Falha ao copiar resultado", e); setError("Não foi possível copiar o resultado. Abra o resumo e tente novamente."); }
     finally { setBusy(false); }
   }
 

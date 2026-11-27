@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { getCurrentUserProfile } from "@/lib/auth/get-profile";
-import { createClient } from "@/lib/supabase/server";
+import { signOutServerSession } from "@/lib/auth/server-session";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export default async function LoginPage() {
@@ -16,8 +16,7 @@ export default async function LoginPage() {
   }
 
   if (user && profile && !profile.active) {
-    const supabase = await createClient();
-    await supabase.auth.signOut();
+    await signOutServerSession();
     return <LoginForm initialError="Seu acesso esta desativado. Procure um dos organizadores." />;
   }
 

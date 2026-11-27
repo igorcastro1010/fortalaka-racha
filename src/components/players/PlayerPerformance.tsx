@@ -3,18 +3,17 @@
 import type { ReactNode } from "react";
 import type { Profile } from "@/lib/auth/roles";
 import { getRoleLabel } from "@/lib/auth/roles";
-import { createClient } from "@/lib/supabase/client";
+import { readPlayerRatings } from "@/lib/ratings/repository";
 import { attributes, overallRating, radarPoints, radarGrid, radarVertex, type RatingSummary } from "@/lib/ratings/summary";
 import { PlayerAvatar } from "./PlayerAvatar";
 import type { PublicPlayer } from "@/lib/players/public-profile";
 import { useViewData } from '@/components/live/useViewData';
 import { readAvatarView } from '@/lib/live/reads';
-import { withReadSignal } from '@/lib/live/read-signal';
 
 export function PlayerPerformance({ profile, children, view = "overview", publicData }: { profile: Profile; children?: ReactNode; view?: "overview" | "ratings" | "all"; publicData?: PublicPlayer }) {
   const state = useViewData(`performance:${profile.id}`, ['ratings', 'profile'], async signal => {
     const [ratings, avatar] = await Promise.all([
-      withReadSignal(createClient().rpc('medias_jogador', { p_jogador: profile.id }), signal),
+      readPlayerRatings(profile.id, signal),
       readAvatarView(profile.id, signal).catch(() => profile.avatar_url ?? null),
     ]);
     if (ratings.error || !ratings.data?.[0] || !('fisico' in ratings.data[0])) throw new Error('Não foi possível carregar suas médias.');

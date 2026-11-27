@@ -1,5 +1,6 @@
 "use client";
 
+import { logError } from "@/lib/logger";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Trophy } from "lucide-react";
 import { getPlayerStatistics, type Match, type PlayerStatistics } from "@/lib/matches/repository";
@@ -43,7 +44,7 @@ export function PostRoundSummary({ roundId, date, matches, historical = false, p
     let active = true;
     // Uma única RPC agregada, com a privacidade e o mínimo de respostas existentes.
     getPlayerStatistics().then(rows => { if (active) setRatings(rows); }).catch(error => {
-      console.error("Falha ao carregar notas do resumo", error);
+      logError("Falha ao carregar notas do resumo", error);
       if (active) setRatingError("Não foi possível carregar as notas. Tente novamente mais tarde.");
     });
     return () => { active = false; };

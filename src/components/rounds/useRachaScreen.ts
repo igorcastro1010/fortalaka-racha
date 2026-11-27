@@ -1,23 +1,15 @@
+import { logError } from "@/lib/logger";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useConfirmation } from "@/components/ui/useConfirmation";
 import { getRoundMatches } from "@/lib/matches/repository";
 import { changePaymentMethod } from "@/lib/payments/repository";
 import { type PaymentMethod } from "@/lib/payments/summary";
 import { isOrganizer, type Profile } from "@/lib/auth/roles";
-import {
-  addRoundParticipant,
-  getAvailableProfiles,
-  getCurrentRoundDetails,
-  removeRoundParticipant,
-  updateRoundParticipant,
-  type PlayerProfileOption,
-  type RoundDetails,
-} from "@/lib/rounds/repository";
-import { createClient } from "@/lib/supabase/client";
-import { useLiveRefresh } from '@/components/live/useLiveRefresh';
-import { readRoundView, retryView, ROUND_DOMAINS } from '@/lib/live/reads';
-import { readMemory } from '@/lib/live/cache';
-import { updateRoundStatus, type RoundParticipant } from "@/lib/teams/repository";
+import type { PlayerProfileOption, RoundDetails } from "@/lib/rounds/repository";
+import { addParticipant, finalizeRound, loadRoundManagement, removeParticipant, setRoundStatus, updateParticipant } from "@/lib/rounds/browser-operations";
+import { useLiveRefresh } from "@/components/live/useLiveRefresh";
+import { readRoundView, ROUND_DOMAINS } from "@/lib/live/reads";
+import type { RoundParticipant } from "@/lib/teams/repository";
 
 export function useRachaScreen(profile: Profile) {
   const organizer = isOrganizer(profile) && profile.active;
@@ -65,11 +57,7 @@ export function useRachaScreen(profile: Profile) {
   }, [confirmFinish]);
 
   async function loadRound() {
-    const supabase = createClient();
-    const [roundData, profilesData] = await Promise.all([
-      getCurrentRoundDetails(supabase),
-      organizer ? getAvailableProfiles(supabase) : Promise.resolve([]),
-    ]);
+    const [roundData, profilesData] = await loadRoundManagement(organizer);
 
     setRound(roundData);
     setProfiles(profilesData);
@@ -81,11 +69,7 @@ export function useRachaScreen(profile: Profile) {
     const controller = new AbortController();
 
     async function loadInitialRound() {
-      const supabase = createClient();
-      const [roundData, profilesData] = await Promise.all([
-        readRoundView(controller.signal, supabase),
-        organizer ? retryView(() => readMemory('available-profiles', ['profile'], signal => getAvailableProfiles(supabase, signal), controller.signal), controller.signal) : Promise.resolve([]),
-      ]);
+      const [roundData, profilesData] = await loadRoundManagement(organizer, controller.signal);
 
       if (!isMounted) {
         return;
@@ -136,8 +120,7 @@ export function useRachaScreen(profile: Profile) {
     setMessage("");
 
     try {
-      const supabase = createClient();
-      await addRoundParticipant(supabase, {
+      await addParticipant({
         roundId: round.roundId,
         player,
         type: selectedType,
@@ -161,8 +144,7 @@ export function useRachaScreen(profile: Profile) {
     setMessage("");
 
     try {
-      const supabase = createClient();
-      await updateRoundParticipant(supabase, participant.id, {
+      await updateParticipant(participant.id, {
         type: field === "type" ? (value as RoundParticipant["type"]) : participant.type,
         status: field === "status" ? (value as RoundParticipant["status"]) : participant.status,
       });
@@ -184,8 +166,7 @@ export function useRachaScreen(profile: Profile) {
     setMessage("");
 
     try {
-      const supabase = createClient();
-      await removeRoundParticipant(supabase, participant.id);
+      await removeParticipant(participant.id);
       await loadRound();
     } catch {
       setError("Nao foi possivel remover o participante.");
@@ -213,8 +194,7 @@ export function useRachaScreen(profile: Profile) {
     setIsSaving(true);
 
     try {
-      const supabase = createClient();
-      await updateRoundStatus(supabase, round.roundId, "lista_fechada");
+      await setRoundStatus(round.roundId, "lista_fechada");
       await loadRound();
       setMessage("Lista fechada. A edicao normal esta bloqueada ate um organizador reabrir.");
     } catch {
@@ -234,8 +214,7 @@ export function useRachaScreen(profile: Profile) {
     setMessage("");
 
     try {
-      const supabase = createClient();
-      await updateRoundStatus(supabase, round.roundId, "aberto");
+      await setRoundStatus(round.roundId, "aberto");
       await loadRound();
       setMessage("Lista reaberta para ajustes.");
     } catch {
@@ -254,19 +233,18 @@ export function useRachaScreen(profile: Profile) {
       const count = matches.partidas.filter(match => match.status === "finalizada").length;
       onFinalizedCountChange(round.roundId, count);
       if (count > 0) setConfirmFinish(true);
-    } catch (e) { console.error("Verificação de partidas", e); setError("Não foi possível verificar as partidas."); }
+    } catch (e) { logError("Verificação de partidas", e); setError("Não foi possível verificar as partidas."); }
     finally { setIsSaving(false); }
   }
   async function finishRound() {
     if (!organizer || !profile.active || !round || round.status === "finalizado" || isSaving) return;
     setIsSaving(true); setError(""); setMessage("");
     try {
-      const { error } = await createClient().rpc("finalizar_rodada", { p_racha: round.roundId });
-      if (error) throw new Error(error.code === "PGRST202" ? "Aplique a migração finalizar-rodada.sql no Supabase antes de finalizar a rodada." : error.message);
+      await finalizeRound(round.roundId);
       setConfirmFinish(false);
       await loadRound();
       setMessage("Rodada finalizada. As avaliações poderão ser abertas.");
-    } catch (e) { console.error("Finalização da rodada", e); setError("Não foi possível finalizar a rodada. Tente novamente."); }
+    } catch (e) { logError("Finalização da rodada", e); setError("Não foi possível finalizar a rodada. Tente novamente."); }
     finally { setIsSaving(false); }
   }
   return {

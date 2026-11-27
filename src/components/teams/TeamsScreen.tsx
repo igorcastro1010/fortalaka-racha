@@ -1,17 +1,16 @@
 "use client";
 
+import { logError } from "@/lib/logger";
 import { Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EmptyState, LoadingCards } from "@/components/ui/ScreenState";
 import { ViewTabs } from "@/components/ui/ViewTabs";
 import { useConfirmation } from "@/components/ui/useConfirmation";
 import { isOrganizer, type Profile } from "@/lib/auth/roles";
-import { createClient } from "@/lib/supabase/client";
+import { checkRoundTeamsState, confirmRoundDraw, fetchRoundTeamsState, fetchRoundTeamsView, saveRoundDraw } from "@/lib/teams/browser-operations";
 import { useLiveRefresh } from '@/components/live/useLiveRefresh';
-import { readRoundView, retryView } from '@/lib/live/reads';
-import { readMemory } from '@/lib/live/cache';
 import { drawTeams, getTeamCount, hasCompleteTeams, swapPlayers, type TeamDraw, type TeamPlayer } from "@/lib/teams/draw";
-import { confirmTeams, getCurrentRoundTeamsState, saveDraftTeams, type RoundTeamsState } from "@/lib/teams/repository";
+import type { RoundTeamsState } from "@/lib/teams/repository";
 import { RoundStatusBadge } from "./RoundStatusBadge";
 import { TeamDrawControls } from "./TeamDrawControls";
 import { TeamCard } from "./TeamCard";
@@ -122,17 +121,15 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
     setIsSaving(true);
 
     try {
-      const supabase = createClient();
-      const fresh = await getCurrentRoundTeamsState(supabase);
-      if (!fresh || fresh.roundId !== roundState.roundId || fresh.version !== roundState.version || fresh.status !== roundState.status) throw new Error('A rodada mudou. Atualize antes de sortear.');
+      const fresh = await checkRoundTeamsState(roundState, 'A rodada mudou. Atualize antes de sortear.');
       const nextDraw = drawTeams(fresh.fieldPlayers);
-      await saveDraftTeams(supabase, fresh.roundId, nextDraw.teams, fresh.version);
+      await saveRoundDraw(fresh.roundId, nextDraw.teams, fresh.version);
       await reloadPersistedTeams();
       setAdjustMode(false);
       setSelectedPlayerId(null);
       setMessage("Times sorteados e salvos como rascunho.");
     } catch (drawError) {
-      console.error("Sorteio de times", drawError);
+      logError("Sorteio de times", drawError);
       setError("Não foi possível salvar o sorteio. Tente novamente.");
     } finally {
       setIsSaving(false);
@@ -166,10 +163,8 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
     setMessage("");
 
     try {
-      const supabase = createClient();
-      const fresh = await getCurrentRoundTeamsState(supabase);
-      if (!fresh || fresh.roundId !== roundState.roundId || fresh.version !== roundState.version || fresh.status !== roundState.status) throw new Error('A rodada mudou. Atualize os times.');
-      await saveDraftTeams(supabase, roundState.roundId, nextDraw.teams, roundState.version);
+      await checkRoundTeamsState(roundState, 'A rodada mudou. Atualize os times.');
+      await saveRoundDraw(roundState.roundId, nextDraw.teams, roundState.version);
       await reloadPersistedTeams();
       setMessage("Ajuste salvo.");
     } catch {
@@ -203,16 +198,14 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
     setIsSaving(true);
 
     try {
-      const supabase = createClient();
-      const fresh = await getCurrentRoundTeamsState(supabase);
-      if (!fresh || fresh.roundId !== roundState.roundId || fresh.version !== roundState.version || fresh.status !== roundState.status) throw new Error('A rodada mudou. Atualize os times.');
-      await confirmTeams(supabase, roundState.roundId, roundState.version);
+      await checkRoundTeamsState(roundState, 'A rodada mudou. Atualize os times.');
+      await confirmRoundDraw(roundState.roundId, roundState.version);
       await reloadPersistedTeams();
       setAdjustMode(false);
       setSelectedPlayerId(null);
       setMessage("Times confirmados com sucesso.");
     } catch (confirmError) {
-      console.error("Confirmação de times", confirmError);
+      logError("Confirmação de times", confirmError);
       setError("Não foi possível confirmar os times. Tente novamente.");
     } finally {
       setIsSaving(false);
@@ -328,17 +321,4 @@ function getTeamsToFormLabel(teamCount: number) {
   }
 
   return teamCount === 1 ? "1 time será formado" : `${teamCount} times serão formados`;
-}
-
-async function fetchRoundTeamsState() {
-  const supabase = createClient();
-  return getCurrentRoundTeamsState(supabase);
-}
-
-async function fetchRoundTeamsView(signal?: AbortSignal) {
-  return retryView(() => readMemory('current-teams', ['round', 'teams', 'profile'], async next => {
-    const supabase = createClient();
-    const round = await readRoundView(next, supabase);
-    return round ? getCurrentRoundTeamsState(supabase, round, next) : null;
-  }, signal), signal);
 }

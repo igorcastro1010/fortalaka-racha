@@ -4,7 +4,7 @@ import { Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { AuthShell } from "@/components/auth/AuthShell";
-import { createClient } from "@/lib/supabase/client";
+import { exchangeRecoveryCode, getBrowserSession, signOutBrowserSession, updatePassword, watchBrowserAuth } from "@/lib/auth/browser-session";
 
 type RecoveryState = "checking" | "ready" | "invalid" | "success";
 
@@ -17,7 +17,6 @@ export function ResetPasswordForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    const supabase = createClient();
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let isMounted = true;
 
@@ -28,7 +27,7 @@ export function ResetPasswordForm() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
+    } = watchBrowserAuth((event, session) => {
       if (!isMounted) {
         return;
       }
@@ -42,7 +41,7 @@ export function ResetPasswordForm() {
       const code = new URLSearchParams(window.location.search).get("code");
 
       if (code) {
-        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+        const { error: exchangeError } = await exchangeRecoveryCode(code);
 
         if (!isMounted) {
           return;
@@ -59,7 +58,7 @@ export function ResetPasswordForm() {
 
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await getBrowserSession();
 
       if (!isMounted) {
         return;
@@ -105,8 +104,7 @@ export function ResetPasswordForm() {
     setIsSubmitting(true);
 
     try {
-      const supabase = createClient();
-      const { error: updateError } = await supabase.auth.updateUser({ password });
+      const { error: updateError } = await updatePassword(password);
 
       if (updateError) {
         setError("Nao foi possivel alterar a senha. Solicite um novo link.");
@@ -114,7 +112,7 @@ export function ResetPasswordForm() {
       }
 
       setRecoveryState("success");
-      await supabase.auth.signOut();
+      await signOutBrowserSession();
       setTimeout(() => {
         router.replace("/login");
         router.refresh();

@@ -1,5 +1,6 @@
 "use client";
 
+import { logError } from "@/lib/logger";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Users } from "lucide-react";
 import { EmptyState, LoadingCards } from "@/components/ui/ScreenState";
@@ -33,7 +34,7 @@ export function EvaluationScreen({ roundId, onStateChange, onReadStatusChange, r
       const data = await getEvaluationState(roundId);
       if (request === readSequence.current) { setState(data); onStateChange?.(data); onReadStatusChange?.({ loading: false, error: "" }); }
     } catch (e) {
-      console.error("Carregar avaliações", e);
+      logError("Carregar avaliações", e);
       setError("Não foi possível carregar as avaliações. Tente novamente.");
       onReadStatusChange?.({ loading: false, error: "Não foi possível carregar as avaliações. Tente novamente." });
     } finally {
@@ -52,7 +53,7 @@ export function EvaluationScreen({ roundId, onStateChange, onReadStatusChange, r
         if (active && currentRequest === readSequence.current && !savingRef.current) { setState(data); onStateChange?.(data); onReadStatusChange?.({ loading: false, error: "" }); setError(""); }
       } catch (e) {
         if (!active || controller.signal.aborted) return;
-        console.error("Atualizar avaliações", e);
+        logError("Atualizar avaliações", e);
         if (active && currentRequest === readSequence.current && !savingRef.current) { setError("Não foi possível carregar as avaliações. Tente novamente."); onReadStatusChange?.({ loading: false, error: "Não foi possível carregar as avaliações. Tente novamente." }); }
       } finally {
         if (active) setLoading(false);
@@ -105,7 +106,7 @@ export function EvaluationScreen({ roundId, onStateChange, onReadStatusChange, r
       setSelected(null);
       setMessage("Avaliação enviada ✓");
     } catch (e) {
-      console.error("Enviar avaliação", e);
+      logError("Enviar avaliação", e);
       setError("Não foi possível enviar a avaliação. Tente novamente.");
     } finally {
       savingRef.current = false;
