@@ -55,6 +55,9 @@ if(process.argv.includes('--history')) {
 if(process.argv.includes('--payments')) {
  await db.exec(readFileSync('supabase/correcao-inscricao-lista.sql','utf8'));
  await db.exec(readFileSync('supabase/pagamentos.sql','utf8'));
+ await db.exec(readFileSync('supabase/presenca-rodada.sql','utf8'));
+ await db.exec(readFileSync('supabase/penalidades.sql','utf8'));
+ await db.exec(readFileSync('supabase/penalidades-datas.sql','utf8'));
 }
 const output=mkdtempSync(join(tmpdir(),'fortalaka-validation-'));
 await db.exec(readFileSync('supabase/notificacoes.sql','utf8'));
@@ -96,8 +99,8 @@ async function api(input){
    const specs={inscricao_rodada:['p_racha','p_tipo','p_entrar'],criar_proxima_partida:['p_racha','p_versao'],medias_jogador:['p_jogador'],ler_avaliacoes_atual:['p_racha'],ler_progresso_avaliacoes:['p_racha'],alterar_avaliacoes_rodada:['p_racha','p_abertas'],salvar_avaliacao:['p_racha','p_avaliado','p_passe','p_chute','p_velocidade','p_defesa','p_fisico'],finalizar_rodada:['p_racha'],ler_estatisticas_jogadores:['p_jogador'],ler_partidas_rodada:['p_racha'],criar_partida:['p_racha','p_time_a','p_time_b'],salvar_partida:['p_partida','p_versao','p_placar_a','p_placar_b','p_status','p_jogadores'],ler_times_rodada:[],avatars_da_rodada:['p_racha'],alterar_estado_rodada:['p_racha','p_estado'],salvar_rascunho_times:['p_racha','p_versao','p_times'],confirmar_rascunho_times:['p_racha','p_versao']};
    Object.assign(specs,{salvar_partida_com_desempate:['p_partida','p_versao','p_placar_a','p_placar_b','p_status','p_jogadores','p_vencedor_penaltis'],ler_pendencias_avaliacoes:['p_racha']});
    specs.ler_evolucao_jogador=['p_jogador','p_secao','p_pagina'];
-   if(process.argv.includes('--payments')) Object.assign(specs,{inscricao_rodada:['p_racha','p_tipo','p_entrar','p_forma_pagamento'],alterar_forma_pagamento:['p_participante','p_forma_pagamento'],atualizar_pagamento:['p_participante','p_status','p_valor']});
-   const keys=specs[input.name];if(!keys)throw Error('RPC inválida');const values=keys.map(k=>['p_times','p_jogadores'].includes(k)?JSON.stringify(input.args[k]):input.args[k]);
+   if(process.argv.includes('--payments')) Object.assign(specs,{inscricao_rodada:['p_racha','p_tipo','p_entrar','p_forma_pagamento'],alterar_forma_pagamento:['p_participante','p_forma_pagamento'],atualizar_pagamento:['p_participante','p_status','p_valor'],consultar_penalidades_inscricao:['p_racha'],aceitar_penalidades_e_inscrever:['p_racha','p_forma_pagamento','p_aceito','p_total_centavos','p_penalidades']});
+   const keys=specs[input.name];if(!keys)throw Error('RPC inválida');const values=keys.map(k=>['p_times','p_jogadores','p_penalidades'].includes(k)?JSON.stringify(input.args[k]):input.args[k]);
    const rows=(await db.query('select * from public.'+input.name+'('+values.map((_,i)=>'$'+(i+1)).join(',')+')',values)).rows;
    data=['avatars_da_rodada','ler_estatisticas_jogadores','medias_jogador'].includes(input.name)?rows:rows[0]?.[input.name];
    // PGlite retorna numeric como texto; PostgREST serializa numeric como número JSON.

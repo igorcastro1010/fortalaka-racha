@@ -31,6 +31,7 @@ try {
   await db.query("insert into public.racha_participantes(racha_id,jogador_id,nome,tipo,status,forma_pagamento) values($1,$3,'Teste','linha','confirmado','pix'),($2,$3,'Teste','linha','confirmado','pix')", [oldRound,round,player]);
   await db.query('select public.registrar_presenca($1,$2,false,0)', [oldRound,player]);
   await db.exec(sql('penalidades'));
+  await db.exec(sql('penalidades-datas'));
   assert.equal(await scalar('select count(*)::int from public.penalidades_ausencia'), 0, 'Instalação não cria penalidades retroativas');
   await db.query('select public.registrar_presenca($1,$2,false,0)', [round,player]);
   await db.query('select public.registrar_presenca($1,$2,false,0)', [round,player]);
@@ -57,6 +58,7 @@ try {
   const proposal = await scalar('select public.consultar_penalidades_inscricao($1)', [nextRound]);
   assert.equal(proposal.valor_racha_centavos, 1500);
   assert.equal(proposal.penalidade_centavos, 600);
+  assert.deepEqual(proposal.detalhes.map(item => item.data).sort(), ['2026-10-01','2026-11-01']);
   assert.equal(proposal.total_centavos, 2100);
   await assert.rejects(() => db.query('select public.aceitar_penalidades_e_inscrever($1,$2,$3,$4,$5)', [nextRound,'pix',false,2100,proposal.penalidades]), /aceite/i);
   await assert.rejects(() => db.query('select public.aceitar_penalidades_e_inscrever($1,$2,$3,$4,$5)', [nextRound,'pix',true,1,proposal.penalidades]), /alterad|valor/i);
