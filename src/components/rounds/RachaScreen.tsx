@@ -11,6 +11,7 @@ import { OwnRegistration } from "./OwnRegistration";
 import { PaymentChoice } from "./PaymentChoice";
 import { RoundFinance } from "./RoundFinance";
 import { RoundAttendance } from "./RoundAttendance";
+import { PenaltyAdmin } from "./PenaltyAdmin";
 import { changePaymentMethod } from "@/lib/payments/repository";
 import { paymentMethodLabel, type PaymentMethod } from "@/lib/payments/summary";
 import { LoadingCards, EmptyState } from "@/components/ui/ScreenState";
@@ -303,6 +304,7 @@ export function RachaScreen({ profile, onOpenResults }: { profile: Profile; onOp
       {round && organizer && view === "gestao" && <details className="border-y border-zinc-200 py-2"><summary className="min-h-11 cursor-pointer content-center text-sm font-bold">{round.status === "finalizado" ? "CRIAR PRÓXIMA RODADA" : "EDITAR DADOS DA RODADA"}</summary><RoundForm key={`${round.roundId}-${round.status}-${round.date}-${round.time}-${round.address}`} round={round.status === "finalizado" ? undefined : round} onSaved={loadRound} onEditingChange={setEditingRound} /></details>}
       {round && round.paymentsAvailable !== false && organizer && view === "gestao" && <RoundFinance roundId={round.roundId} participants={round.participants} onUpdated={loadRound} />}
       {round && organizer && view === "gestao" && <RoundAttendance key={`attendance-${round.roundId}`} roundId={round.roundId} />}
+      {organizer && view === "gestao" && <PenaltyAdmin />}
 
       {round ? (
         <>
