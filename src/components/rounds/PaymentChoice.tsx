@@ -18,7 +18,7 @@ export function PaymentChoice({ value, onChange, disabled = false }: { value: Pa
   </fieldset>;
 }
 
-export function PixCard() {
+export function PixCard({ totalCentavos }: { totalCentavos?: number }) {
   const [settings, setSettings] = useState<PixSettings | null>(null);
   const [error, setError] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
@@ -39,6 +39,7 @@ export function PixCard() {
   }
   return <aside aria-label="Dados para pagamento PIX" className="min-w-0 rounded-lg border border-zinc-300 bg-white p-4">
     <h4 className="flex items-center gap-2 text-sm font-black"><QrCode size={19} aria-hidden="true" />Pagamento via PIX</h4>
+    {totalCentavos !== undefined && <p className="mt-2 text-sm font-bold">Total a pagar: {(totalCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>}
     {!settings && !error && <p role="status" className="mt-3 text-sm text-zinc-600">Carregando dados PIX...</p>}
     {error && <div className="mt-3"><p role="alert" className="text-sm text-red-700">{error}</p><button type="button" className="fk-tertiary" onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button></div>}
     {settings && <>

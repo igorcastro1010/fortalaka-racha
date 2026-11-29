@@ -2,6 +2,13 @@ import { createClient } from "@/lib/supabase/client";
 import type { PaymentMethod, PaymentStatus } from "./summary";
 
 export type PixSettings = { chave_pix: string; titular: string; banco: string };
+export type PenaltyCharge = { valor_racha_centavos: number; penalidade_centavos: number; total_centavos: number; conflito: boolean };
+
+export async function getRoundPenaltyCharges(roundId: string): Promise<Record<string, PenaltyCharge>> {
+  const { data, error } = await createClient().rpc("ler_cobrancas_penalidades_rodada", { p_racha: roundId });
+  if (error || !data || typeof data !== "object" || Array.isArray(data)) throw new Error("Não foi possível consultar as cobranças de penalidades.");
+  return data as Record<string, PenaltyCharge>;
+}
 
 // Never log database payloads here: validation errors may contain PIX personal data.
 export async function getPixSettings(): Promise<PixSettings> {
