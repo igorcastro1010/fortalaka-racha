@@ -175,7 +175,7 @@ html {
     animation: fk-crest-enter 300ms var(--fk-ease-out) both;
   }
 
-  body:focus-within .fk-app-opening { visibility: hidden !important; }
+  body:has(:focus-visible) .fk-app-opening { visibility: hidden !important; }
 }
 
 @keyframes fk-app-reveal {

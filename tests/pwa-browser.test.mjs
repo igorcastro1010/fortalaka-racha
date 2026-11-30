@@ -10,7 +10,7 @@ import manifest from '../src/app/manifest.ts';
 const deps=createRequire(resolve(process.argv[2],'package.json'));
 const {build}=deps('esbuild');const {chromium}=deps('playwright');
 const dir=mkdtempSync(join(tmpdir(),'fortalaka-pwa-'));
-await build({stdin:{contents:`import {createRoot} from 'react-dom/client';import {PwaExperience} from './src/components/pwa/PwaExperience';createRoot(document.getElementById('pwa')).render(<PwaExperience/>);`,resolveDir:process.cwd(),loader:'tsx'},outfile:join(dir,'client.js'),bundle:true,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},tsconfig:resolve('tsconfig.json'),nodePaths:[resolve('node_modules')]});
+await build({stdin:{contents:`import {createRoot} from 'react-dom/client';import {PwaExperience} from './src/components/pwa/PwaExperience';import {AppOpening} from './src/components/pwa/AppOpening';createRoot(document.getElementById('pwa')).render(<><AppOpening><div>Escudo</div></AppOpening><PwaExperience/></>);`,resolveDir:process.cwd(),loader:'tsx'},outfile:join(dir,'client.js'),bundle:true,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},tsconfig:resolve('tsconfig.json'),nodePaths:[resolve('node_modules')]});
 const css = readBuiltCss();
 let version=1,authenticated=true;const assetCredentials=[];
 const server=createServer((req,res)=>{
@@ -92,11 +92,49 @@ else {
   await iphone.getByRole('button',{name:'Agora não'}).click();await iphone.reload();
   assert.equal(await iphone.getByRole('button',{name:'Instalar Fortalaka',exact:true}).count(),0);
   await ios.close();
+  async function resumeApp(page, shouldReplay) {
+    await page.locator('.fk-app-opening').waitFor({state:'attached'});
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    await page.evaluate(()=>{
+      window.previousOpening=document.querySelector('.fk-app-opening');
+      for(const visibilityState of ['hidden','visible']){
+        Object.defineProperty(document,'visibilityState',{configurable:true,value:visibilityState});
+        document.dispatchEvent(new Event('visibilitychange'));
+      }
+      delete document.visibilityState;
+    });
+    if(shouldReplay){
+      await page.waitForFunction(()=>document.querySelector('.fk-app-opening')!==window.previousOpening);
+    }else{
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+      assert(await page.evaluate(()=>document.querySelector('.fk-app-opening')===window.previousOpening));
+    }
+  }
   const standalone=await browser.newContext();
   await standalone.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
   const app=await standalone.newPage();await app.goto(url);
   await app.evaluate(()=>window.dispatchEvent(new Event('beforeinstallprompt',{cancelable:true})));
-  assert.equal(await app.getByRole('button',{name:'Instalar Fortalaka',exact:true}).count(),0);await standalone.close();
-  assert.deepEqual(errors,[]);console.log('OK: manifest CDP, SW/scope, instalação/recusa, orientação iOS, standalone, atualização explícita, limpeza de cache, offline/restauração, logout sem HTML privado, cinco viewports.');
+  assert.equal(await app.getByRole('button',{name:'Instalar Fortalaka',exact:true}).count(),0);
+  await resumeApp(app,true);
+  await app.emulateMedia({reducedMotion:'reduce'});
+  await resumeApp(app,false);
+  assert.equal(await app.locator('.fk-app-opening').evaluate(e=>getComputedStyle(e).display),'none');
+  await standalone.close();
+
+  const installed=await browser.newContext();
+  await installed.addInitScript(()=>{
+    const original=window.matchMedia.bind(window);
+    window.matchMedia=query=>{
+      const result=original(query);
+      if(query==='(display-mode: standalone)')Object.defineProperty(result,'matches',{value:true});
+      return result;
+    };
+  });
+  const installedPage=await installed.newPage();await installedPage.goto(url);
+  await resumeApp(installedPage,true);await installed.close();
+
+  const normal=await browser.newPage();await normal.goto(url);
+  await resumeApp(normal,false);await normal.close();
+  assert.deepEqual(errors,[]);console.log('OK: manifest CDP, SW/scope, instalação/recusa, orientação iOS, standalone e reabertura, atualização explícita, limpeza de cache, offline/restauração, logout sem HTML privado, cinco viewports.');
  }finally{await browser?.close();server.closeAllConnections();await new Promise(done=>server.close(done));}
 }

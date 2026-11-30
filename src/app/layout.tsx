@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { PwaExperience } from "@/components/pwa/PwaExperience";
+import { AppOpening } from "@/components/pwa/AppOpening";
 import { LogoMark } from "@/components/brand/LogoMark";
 
 const geistSans = Geist({
@@ -36,9 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <div aria-hidden="true" className="fk-app-opening">
-          <LogoMark size="loading" />
-        </div>
+        <AppOpening><LogoMark size="loading" /></AppOpening>
         <PwaExperience />
         {children}
       </body>
