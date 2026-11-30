@@ -2,7 +2,10 @@
 
 import { Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { AuthButton, AuthFeedback, AuthField } from "./AuthControls";
+import styles from "./auth.module.css";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { exchangeRecoveryCode, getBrowserSession, signOutBrowserSession, updatePassword, watchBrowserAuth } from "@/lib/auth/browser-session";
 
@@ -11,8 +14,6 @@ type RecoveryState = "checking" | "ready" | "invalid" | "success";
 export function ResetPasswordForm() {
   const router = useRouter();
   const [recoveryState, setRecoveryState] = useState<RecoveryState>("checking");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -91,6 +92,9 @@ export function ResetPasswordForm() {
     event.preventDefault();
     setError("");
 
+    const form = new FormData(event.currentTarget);
+    const password = String(form.get("new-password") ?? "");
+    const confirmPassword = String(form.get("confirm-password") ?? "");
     if (password.length < 6) {
       setError("A nova senha precisa ter pelo menos 6 caracteres.");
       return;
@@ -126,123 +130,35 @@ export function ResetPasswordForm() {
 
   return (
     <AuthShell title="Redefina sua senha">
-      {recoveryState === "checking" ? (
-        <StatusBlock title="Validando link..." body="Aguarde um instante." />
-      ) : null}
-
-      {recoveryState === "invalid" ? (
-        <div>
-          <StatusBlock
-            title="Link invalido"
-            body="Este link de recuperacao e invalido ou expirou. Solicite um novo link."
-            tone="error"
-          />
-          <button
-            onClick={() => router.replace("/login")}
-            className="fk-primary mt-6 min-h-11 w-full rounded-md bg-red-600 px-4 py-3 text-sm font-bold tracking-normal text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-red-500"
-          >
+      {recoveryState === "checking" && (
+        <AuthFeedback tone="neutral">Validando link… Aguarde um instante.</AuthFeedback>
+      )}
+      {recoveryState === "invalid" && (
+        <div className={styles.form}>
+          <AuthFeedback tone="error">
+            Este link de recuperação é inválido ou expirou. Solicite um novo link.
+          </AuthFeedback>
+          <AuthButton type="button" onClick={() => router.replace("/login")}>
             Voltar para o login
-          </button>
+          </AuthButton>
         </div>
-      ) : null}
+      )}
+      {recoveryState === "success" && <AuthFeedback>Senha alterada com sucesso.</AuthFeedback>}
+      {recoveryState === "ready" && (
+        <form onSubmit={handleSubmit} className={styles.form} aria-busy={isSubmitting}>
+          <AuthField id="new-password" name="new-password" label="Nova senha" icon={Lock}
+            type="password" autoComplete="new-password" placeholder="Pelo menos 6 caracteres"
+            disabled={isSubmitting} required />
+          <AuthField id="confirm-password" name="confirm-password" label="Confirmar nova senha" icon={Lock}
+            type="password" autoComplete="new-password" placeholder="Confirme a nova senha"
+            disabled={isSubmitting} required />
 
-      {recoveryState === "success" ? (
-        <StatusBlock title="Senha alterada" body="Senha alterada com sucesso." tone="success" />
-      ) : null}
-
-      {recoveryState === "ready" ? (
-        <form onSubmit={handleSubmit} aria-busy={isSubmitting}>
-          <label className="text-sm font-bold" htmlFor="new-password">
-            Nova senha
-          </label>
-          <PasswordInput
-            id="new-password"
-            value={password}
-            onChange={setPassword}
-            disabled={isSubmitting}
-            placeholder="Pelo menos 6 caracteres"
-          />
-
-          <label className="mt-4 block text-sm font-bold" htmlFor="confirm-password">
-            Confirmar nova senha
-          </label>
-          <PasswordInput
-            id="confirm-password"
-            value={confirmPassword}
-            onChange={setConfirmPassword}
-            disabled={isSubmitting}
-            placeholder="Confirme a nova senha"
-          />
-
-          {error ? (
-            <p role="alert" className="mt-4 border-l-2 border-red-500 pl-3 text-sm leading-relaxed text-red-700">
-              {error}
-            </p>
-          ) : null}
-
-          <button
-            className="fk-primary mt-6 min-h-11 w-full rounded-md bg-red-600 px-4 py-3 text-sm font-bold tracking-normal text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Alterando..." : "Alterar senha"}
-          </button>
+          {error && <AuthFeedback tone="error">{error}</AuthFeedback>}
+          <AuthButton disabled={isSubmitting} pending={isSubmitting}>
+            {isSubmitting ? "Alterando…" : "Alterar senha"}
+          </AuthButton>
         </form>
-      ) : null}
+      )}
     </AuthShell>
-  );
-}
-
-function PasswordInput({
-  id,
-  value,
-  onChange,
-  disabled,
-  placeholder,
-}: {
-  id: string;
-  value: string;
-  onChange: (value: string) => void;
-  disabled: boolean;
-  placeholder: string;
-}) {
-  return (
-    <div className="fk-field mt-2 flex h-12! min-h-12! items-center gap-3 rounded-md border border-neutral-400 bg-white px-3 py-0! focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500">
-      <Lock className="shrink-0 text-neutral-500" size={16} aria-hidden="true" />
-      <input
-        className="h-full min-w-0 flex-1 bg-transparent text-base text-neutral-950 outline-none placeholder:text-neutral-500 disabled:cursor-not-allowed disabled:opacity-70"
-        id={id}
-        name={id}
-        autoComplete="new-password"
-        type="password"
-        placeholder={placeholder}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={disabled}
-        required
-      />
-    </div>
-  );
-}
-
-function StatusBlock({
-  title,
-  body,
-  tone = "neutral",
-}: {
-  title: string;
-  body: string;
-  tone?: "neutral" | "error" | "success";
-}) {
-  const toneClass = {
-    neutral: "border-neutral-400 text-neutral-700",
-    error: "border-red-500 text-red-700",
-    success: "border-emerald-500 text-emerald-700",
-  }[tone];
-
-  return (
-    <div role={tone === "error" ? "alert" : "status"} className={`border-l-2 pl-3 ${toneClass}`}>
-      <p className="text-base font-black">{title}</p>
-      <p className="mt-1 text-sm font-bold">{body}</p>
-    </div>
   );
 }
