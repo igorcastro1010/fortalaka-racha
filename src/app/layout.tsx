@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { PwaExperience } from "@/components/pwa/PwaExperience";
 import { AppOpening } from "@/components/pwa/AppOpening";
-import { LogoMark } from "@/components/brand/LogoMark";
+import { OpeningCrest } from "@/components/brand/OpeningCrest";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -34,10 +34,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
+      style={{ backgroundColor: "#171717" }}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <AppOpening><LogoMark size="loading" /></AppOpening>
+        <AppOpening><OpeningCrest draw /></AppOpening>
         <PwaExperience />
         {children}
       </body>

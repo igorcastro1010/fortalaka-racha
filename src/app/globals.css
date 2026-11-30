@@ -156,8 +156,26 @@ html {
   .fk-sheet::backdrop { background: #0009; }
 }
 
-/* The root layout stays mounted while switching app routes. */
-.fk-app-opening { display: none; }
+/* Keep the mark centered while the destination route streams in. */
+.fk-opening-screen,
+.fk-app-opening {
+  place-items: center;
+  background: #171717;
+}
+
+.fk-opening-screen {
+  position: relative;
+  display: grid;
+  min-height: 100dvh;
+}
+
+.fk-opening-action {
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+}
+
+.fk-opening-crest-image { clip-path: circle(45%); }
+.fk-opening-trace, .fk-app-opening { display: none; }
 
 @media screen and (prefers-reduced-motion: no-preference) {
   .fk-app-opening {
@@ -165,28 +183,34 @@ html {
     inset: 0;
     z-index: 30;
     display: grid;
-    place-items: center;
     pointer-events: none;
-    background: #171717;
-    animation: fk-app-reveal 500ms ease-out both;
+    animation: fk-app-reveal 1200ms ease-out both;
   }
 
-  .fk-app-opening > div {
-    animation: fk-crest-enter 300ms var(--fk-ease-out) both;
+  .fk-opening-crest[data-draw="true"] .fk-opening-trace { display: block; }
+  .fk-opening-crest[data-draw="true"] .fk-opening-trace > path {
+    stroke-dasharray: 1;
+    animation: fk-crest-stroke 360ms var(--fk-ease-out) both;
+  }
+
+  .fk-opening-crest[data-draw="true"] .fk-opening-trace > path:nth-child(2) { animation-delay: 120ms; }
+  .fk-opening-crest[data-draw="true"] .fk-opening-trace > path:nth-child(3) { animation-delay: 260ms; }
+  .fk-opening-crest[data-draw="true"] .fk-opening-trace > path:nth-child(4) { animation-delay: 420ms; }
+
+  .fk-opening-crest[data-draw="true"] .fk-opening-crest-image {
+    animation: fk-crest-image 200ms ease-out 740ms both;
   }
 
   body:has(:focus-visible) .fk-app-opening { visibility: hidden !important; }
 }
 
 @keyframes fk-app-reveal {
-  0%, 20% { opacity: 1; visibility: visible; }
+  0%, 81% { opacity: 1; visibility: visible; }
   to { opacity: 0; visibility: hidden; }
 }
 
-@keyframes fk-crest-enter {
-  from { opacity: 0; transform: translateY(8px) scale(.9); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
+@keyframes fk-crest-stroke { from { stroke-dashoffset: 1; } }
+@keyframes fk-crest-image { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: no-preference) {
   :where(.fk-primary, .fk-secondary, .fk-destructive, .fk-tertiary, .fk-press) {

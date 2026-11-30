@@ -6,7 +6,7 @@ assert.equal(manifestResponse.status,200);
 assert.match(manifestResponse.headers.get('content-type'),/application\/manifest\+json/);
 const manifest=await manifestResponse.json();
 assert.equal(manifest.name,'Racha Fortalaka');assert.equal(manifest.short_name,'FORTALAKA');
-assert.equal(manifest.start_url,'/');assert.equal(manifest.scope,'/');assert.equal(manifest.display,'standalone');
+assert.equal(manifest.start_url,'/pwa/abrir');assert.equal(manifest.background_color,'#171717');assert.equal(manifest.scope,'/');assert.equal(manifest.display,'standalone');
 for(const icon of manifest.icons){const r=await fetch(base+icon.src,{redirect:'manual'});assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/image\/png/);}
 for(const path of ['/sw.js','/offline.html','/pwa/offline.js','/pwa/apple-touch-icon.png','/favicon.ico']){
  const r=await fetch(base+path,{redirect:'manual'});assert.equal(r.status,200,path);
@@ -17,6 +17,8 @@ for(const path of ['/sw.js','/offline.html','/pwa/offline.js','/pwa/apple-touch-
   assert.equal(r.headers.get('x-content-type-options'),'nosniff');
  }
 }
+const opening=await fetch(base+manifest.start_url,{redirect:'manual'});
+assert.equal(opening.status,200);assert.match(await opening.text(),/fk-opening-crest/);
 const login=await fetch(base+'/login');assert.equal(login.status,200);const html=await login.text();
 assert.equal((html.match(/<link[^>]+rel="manifest"/g)||[]).length,1);
 assert.equal((html.match(/<meta[^>]+name="viewport"/g)||[]).length,1);
