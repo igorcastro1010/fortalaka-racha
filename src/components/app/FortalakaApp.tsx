@@ -3,12 +3,17 @@ import { useLiveRefresh } from '@/components/live/useLiveRefresh';
 
 import {
   CalendarDays,
-  ClipboardList,
+  ChartNoAxesColumnIncreasing,
   Clock3,
-  Home,
+  Flag,
+  GitCompareArrows,
+  House,
+  LayoutGrid,
+  ListChecks,
+  LogOut,
   MapPin,
   Star,
-  Trophy,
+  UserRound,
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -16,6 +21,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { ViewTabs } from "@/components/ui/ViewTabs";
+import { AppIcon, ScreenTitle, type IconMotion } from "@/components/ui/AppIcon";
 import { RachaScreen } from "@/components/rounds/RachaScreen";
 import { TeamsScreen } from "@/components/teams/TeamsScreen";
 import { PlayerPerformance } from "@/components/players/PlayerPerformance";
@@ -41,12 +47,12 @@ import { NotificationBell } from "@/components/notifications/NotificationBell";
 
 type Tab = "home" | "racha" | "teams" | "evaluate" | "results" | "profile";
 
-const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
-  { id: "home", label: "Início", icon: Home },
-  { id: "racha", label: "Racha", icon: ClipboardList },
-  { id: "teams", label: "Times", icon: Users },
-  { id: "evaluate", label: "Avaliação", icon: Star },
-  { id: "results", label: "Resultados", icon: Trophy },
+const tabs: { id: Tab; label: string; icon: LucideIcon; motion: IconMotion }[] = [
+  { id: "home", label: "Início", icon: House, motion: "lift" },
+  { id: "racha", label: "Racha", icon: ListChecks, motion: "list" },
+  { id: "teams", label: "Times", icon: Users, motion: "team" },
+  { id: "evaluate", label: "Avaliação", icon: Star, motion: "star" },
+  { id: "results", label: "Resultados", icon: Flag, motion: "flag" },
 ];
 
 export function FortalakaApp({ profile, initialPlayerId = null, initialTab = "home" }: { profile: Profile; initialPlayerId?: string | null; initialTab?: Tab }) {
@@ -129,7 +135,7 @@ function AppHeader({ profile, onOpenProfile }: { profile: Profile; onOpenProfile
 }
 
 function ProfileButton({ profile, onClick }: { profile: Profile; onClick: () => void }) {
-  return <button onClick={onClick} aria-label="Abrir meu perfil" className="shrink-0 rounded-full p-1 ring-1 ring-black/5 focus-visible:outline-2 focus-visible:outline-red-600"><PlayerAvatar name={profile.name} avatarUrl={profile.avatar_url} /></button>;
+  return <button onClick={onClick} aria-label="Abrir meu perfil" className="fk-press shrink-0 rounded-full p-1 ring-1 ring-black/5 focus-visible:outline-2 focus-visible:outline-red-600"><PlayerAvatar name={profile.name} avatarUrl={profile.avatar_url} /></button>;
 }
 
 function HomeScreen({ profile, onOpenRacha, onOpenEvaluate, onOpenResults, onOpenTeams, onOpenProfile }: { profile: Profile; onOpenRacha: () => void; onOpenEvaluate: () => void; onOpenResults: () => void; onOpenTeams: () => void; onOpenProfile: () => void }) {
@@ -181,7 +187,7 @@ function HomeScreen({ profile, onOpenRacha, onOpenEvaluate, onOpenResults, onOpe
             <InfoBlock icon={CalendarDays} label="Data" value={round.date ? new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(new Date(`${round.date}T12:00:00Z`)) : "A definir"} />
             <InfoBlock icon={Clock3} label="Horário" value={round.time?.slice(0, 5) ?? "A definir"} />
           </div>
-          <p className="flex items-start gap-2 text-xs font-medium leading-relaxed text-zinc-600"><MapPin size={16} className="mt-0.5 shrink-0" /><span className="min-w-0 break-words">{round.address ?? "Endereço a definir"}</span></p>
+          <p className="flex items-start gap-2 text-xs font-medium leading-relaxed text-zinc-600"><AppIcon icon={MapPin} size={16} className="mt-0.5" /><span className="min-w-0 break-words">{round.address ?? "Endereço a definir"}</span></p>
           <div className="flex flex-wrap items-baseline gap-x-2 border-t border-zinc-200 pt-4"><span className="text-3xl font-black tabular-nums">{counts.confirmed}</span><span className="text-sm text-zinc-700">participantes</span><span className="ml-auto text-sm text-zinc-600">{counts.substitutes} suplentes</span></div>
           <OwnRegistration key={round.roundId} compact round={round} profile={profile} onUpdated={retry} />
           {round.status !== "aberto" && <button onClick={round.status === "lista_fechada" ? onOpenTeams : onOpenResults} className="fk-primary w-full">{round.status === "lista_fechada" ? "Ver times" : round.status === "finalizado" ? "Ver resumo do racha" : "Acompanhar partidas"}</button>}
@@ -220,9 +226,9 @@ function HomeEvaluationCard({ onOpenEvaluate }: { onOpenEvaluate: () => void }) 
 
   if (!state?.open) return null;
 
-  return <button onClick={onOpenEvaluate} className="flex min-h-16 w-full items-center gap-3 border-y border-zinc-200 py-4 text-left">
+  return <button onClick={onOpenEvaluate} className="fk-press flex min-h-16 w-full items-center gap-3 border-y border-zinc-200 py-4 text-left">
     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-red-700 text-white">
-      <Star size={21} />
+      <AppIcon icon={Star} />
     </div>
     <div className="min-w-0 flex-1">
       <p className="text-sm font-black">AVALIAR MEU TIME</p>
@@ -231,11 +237,11 @@ function HomeEvaluationCard({ onOpenEvaluate }: { onOpenEvaluate: () => void }) 
   </button>;
 }
 
-function InfoBlock({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+function InfoBlock({ icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
     <div className="flex min-w-0 items-center gap-2 py-2">
       <div className="flex h-7 w-7 shrink-0 items-center justify-center text-red-700">
-        <Icon size={16} />
+        <AppIcon icon={icon} size={16} />
       </div>
       <div className="min-w-0">
         <p className="text-xs text-zinc-600">{label}</p>
@@ -259,9 +265,9 @@ function ProfileScreen({ profile }: { profile: Profile }) {
 
   return (
     <section className="space-y-5">
-      <h2>Meu perfil</h2>
-      <a href={`/comparar?jogadorA=${encodeURIComponent(profile.id)}`} className="fk-secondary">Comparar jogadores</a>
-      <ViewTabs label="Áreas do perfil" value={view} onChange={setView} items={[{ id: "overview", label: "Visão geral" }, { id: "stats", label: "Estatísticas" }, { id: "ratings", label: "Avaliações" }]} />
+      <ScreenTitle icon={UserRound}>Meu perfil</ScreenTitle>
+      <a href={`/comparar?jogadorA=${encodeURIComponent(profile.id)}`} className="fk-secondary"><AppIcon icon={GitCompareArrows} size={16} />Comparar jogadores</a>
+      <ViewTabs label="Áreas do perfil" value={view} onChange={setView} items={[{ id: "overview", label: "Visão geral", icon: LayoutGrid }, { id: "stats", label: "Estatísticas", icon: ChartNoAxesColumnIncreasing }, { id: "ratings", label: "Avaliações", icon: Star }]} />
       <div hidden={view === "stats"}><PlayerPerformance profile={profile} view={view === "ratings" ? "ratings" : "overview"} /></div>
       <div hidden={view === "ratings"}><PlayerStatisticsCard playerId={profile.id} /></div>
       <div hidden={view !== "overview"}><ProfilePhoto profile={profile} /></div>
@@ -271,30 +277,34 @@ function ProfileScreen({ profile }: { profile: Profile }) {
         disabled={isSigningOut}
         className="fk-destructive w-full"
       >
-        {isSigningOut ? "Saindo..." : "Sair da conta"}
+        <AppIcon icon={LogOut} size={16} />{isSigningOut ? "Saindo..." : "Sair da conta"}
       </button>
     </section>
   );
 }
 
 function BottomNav({ activeTab, onChange }: { activeTab: Tab; onChange: (tab: Tab) => void }) {
+  const activeIndex = tabs.findIndex(tab => tab.id === activeTab);
+  const [animatedTab, setAnimatedTab] = useState<Tab>();
   return (
-    <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[640px] border-t border-zinc-200 bg-white px-2 pb-[calc(8px+env(safe-area-inset-bottom))] pt-2">
-      <div className="grid grid-cols-5 gap-1">
+    <nav aria-label="Navegação principal" className="fk-bottom-nav fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[640px] px-2 pb-[calc(8px+env(safe-area-inset-bottom))] pt-2">
+      <div className="relative grid grid-cols-5">
+        <span aria-hidden="true" className="fk-nav-indicator" style={{ opacity: activeIndex < 0 ? 0 : 1, transform: `translateX(${Math.max(0, activeIndex) * 100}%)` }} />
         {tabs.map((tab) => {
-          const Icon = tab.icon;
           const isActive = activeTab === tab.id;
 
           return (
             <button
               key={tab.id}
+              type="button"
               aria-current={isActive ? "page" : undefined}
-              onClick={() => onChange(tab.id)}
-              className={`flex h-14 min-w-0 flex-col items-center justify-center gap-1 border-t-2 text-[11px] font-bold transition ${
-                isActive ? "border-red-700 text-red-700" : "border-transparent text-zinc-600"
-              }`}
+              onClick={() => {
+                if (!isActive) setAnimatedTab(tab.id);
+                onChange(tab.id);
+              }}
+              className="fk-nav-item fk-press relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-bold leading-tight"
             >
-              <Icon size={22} aria-hidden="true" strokeWidth={isActive ? 2.5 : 2} />
+              <AppIcon icon={tab.icon} motion={isActive && animatedTab === tab.id ? tab.motion : undefined} />
               <span>{tab.label}</span>
             </button>
           );

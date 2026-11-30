@@ -1,6 +1,7 @@
 "use client";
 
-import { MoreVertical, Plus, Trash2 } from "lucide-react";
+import { EllipsisVertical, ListChecks, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { DisclosureSummary, ScreenTitle, SuccessFeedback } from "@/components/ui/AppIcon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { ViewTabs } from "@/components/ui/ViewTabs";
@@ -261,7 +262,7 @@ export function RachaScreen({ profile, onOpenResults }: { profile: Profile; onOp
     <section className="space-y-3.5">
       {confirmationDialog}
       <div>
-        <h2 className="text-[29px] font-black leading-tight">Racha</h2>
+        <ScreenTitle icon={ListChecks}>Racha</ScreenTitle>
         <p className="mt-0.5 text-xs font-black uppercase tracking-normal text-zinc-500">
           {round ? getStatusLabel(round.status) : "Crie a rodada para gerenciar a lista"}
         </p>
@@ -269,14 +270,14 @@ export function RachaScreen({ profile, onOpenResults }: { profile: Profile; onOp
 
       {isLoading ? <LoadingCards label="Carregando rodada..." /> : null}
       {error ? <Feedback tone="error" text={error} /> : null}
-      {message ? <Feedback tone="success" text={message} /> : null}
+      {message && <SuccessFeedback>{message}</SuccessFeedback>}
 
       {!isLoading && !round && organizer && <RoundForm onSaved={loadRound} onEditingChange={setEditingRound} />}
       {!isLoading && !round && !organizer && <Feedback tone="neutral" text="Nenhuma rodada cadastrada. Aguarde um organizador." />}
       {round && <RoundSummary round={round} />}
-      {organizer && <ViewTabs label="Áreas do racha" value={view} onChange={setView} items={[{ id: "lista", label: "Lista" }, { id: "gestao", label: "Gestão" }]} />}
+      {organizer && <ViewTabs label="Áreas do racha" value={view} onChange={setView} items={[{ id: "lista", label: "Lista", icon: ListChecks }, { id: "gestao", label: "Gestão", icon: ShieldCheck }]} />}
       {round && <OwnRegistration key={round.roundId} round={round} profile={profile} onUpdated={loadRound} />}
-      {round && organizer && view === "gestao" && <details className="border-y border-zinc-200 py-2"><summary className="min-h-11 cursor-pointer content-center text-sm font-bold">{round.status === "finalizado" ? "CRIAR PRÓXIMA RODADA" : "EDITAR DADOS DA RODADA"}</summary><RoundForm key={`${round.roundId}-${round.status}-${round.date}-${round.time}-${round.address}`} round={round.status === "finalizado" ? undefined : round} onSaved={loadRound} onEditingChange={setEditingRound} /></details>}
+      {round && organizer && view === "gestao" && <details className="border-y border-zinc-200 py-2"><DisclosureSummary className="min-h-11 cursor-pointer content-center text-sm font-bold">{round.status === "finalizado" ? "CRIAR PRÓXIMA RODADA" : "EDITAR DADOS DA RODADA"}</DisclosureSummary><RoundForm key={`${round.roundId}-${round.status}-${round.date}-${round.time}-${round.address}`} round={round.status === "finalizado" ? undefined : round} onSaved={loadRound} onEditingChange={setEditingRound} /></details>}
 
       {round ? (
         <>
@@ -288,7 +289,7 @@ export function RachaScreen({ profile, onOpenResults }: { profile: Profile; onOp
 
           {organizer && view === "gestao" && round.status !== "finalizado" ? (
             <details className="border-y border-zinc-200 py-1">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 text-sm font-bold text-neutral-950 [&::-webkit-details-marker]:hidden"><Plus size={18} /> Adicionar jogador</summary>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 text-sm font-bold text-neutral-950 [&::-webkit-details-marker]:hidden"><Plus size={16} aria-hidden="true" /> Adicionar jogador</summary>
               <div className="mt-4 space-y-3">
               <select
                 value={selectedProfileId}
@@ -324,9 +325,9 @@ export function RachaScreen({ profile, onOpenResults }: { profile: Profile; onOp
               <button
                 onClick={handleAddParticipant}
                 disabled={isSaving || !selectedProfileId}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-red-600 text-sm font-black uppercase tracking-normal text-white shadow-md shadow-red-600/20 transition hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-red-600 text-sm font-black uppercase tracking-normal text-white shadow-md shadow-red-600/20 fk-press hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <Plus size={18} />
+                <Plus size={16} aria-hidden="true" />
                 Adicionar
               </button>
               </div>
@@ -339,7 +340,7 @@ export function RachaScreen({ profile, onOpenResults }: { profile: Profile; onOp
                 <button
                   onClick={handleCloseList}
                   disabled={isSaving}
-                  className="h-12 rounded-lg bg-neutral-950 text-sm font-black uppercase tracking-normal text-white shadow-sm transition hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-12 rounded-lg bg-neutral-950 text-sm font-black uppercase tracking-normal text-white shadow-sm fk-press hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Fechar lista
                 </button>
@@ -348,7 +349,7 @@ export function RachaScreen({ profile, onOpenResults }: { profile: Profile; onOp
                 <button
                   onClick={handleReopenList}
                   disabled={isSaving}
-                  className="h-11 rounded-lg border border-zinc-200 bg-white text-xs font-black uppercase text-neutral-950 shadow-sm transition hover:bg-zinc-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-11 rounded-lg border border-zinc-200 bg-white text-xs font-black uppercase text-neutral-950 shadow-sm fk-press hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Reabrir lista
                 </button>
@@ -370,7 +371,7 @@ export function RachaScreen({ profile, onOpenResults }: { profile: Profile; onOp
                 onClick={requestFinish}
                 disabled={!profile.active || isSaving || !["times_confirmados", "em_andamento"].includes(round.status) || finalizedMatchCount === null || finalizedMatchCount < 1}
                 aria-describedby="finish-round-status"
-                className="h-12 w-full rounded-lg bg-neutral-950 text-sm font-black text-white transition hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 disabled:hover:bg-zinc-200 disabled:active:scale-100"
+                className="h-12 w-full rounded-lg bg-neutral-950 text-sm font-black text-white fk-press hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 disabled:hover:bg-zinc-200"
               >
                 FINALIZAR RACHA
               </button>
@@ -433,7 +434,7 @@ function ParticipantSection({
             </div>
             {editable ? (
               <details className="relative -mt-11">
-                <summary aria-label={`Editar ${participant.name}`} className="ml-auto flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 [&::-webkit-details-marker]:hidden"><MoreVertical size={19} /></summary>
+                <summary aria-label={`Editar ${participant.name}`} className="ml-auto flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 [&::-webkit-details-marker]:hidden"><EllipsisVertical size={20} aria-hidden="true" /></summary>
                 <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg bg-zinc-50 p-3">
                 <select
                   aria-label={`Categoria de ${participant.name}`}
@@ -454,7 +455,7 @@ function ParticipantSection({
                   <option value="ausente">Ausente</option>
                   <option value="removido">Removido</option>
                 </select>
-                <button onClick={() => onRemove(participant)} className="col-span-2 flex min-h-11 items-center justify-center gap-2 rounded-lg border border-red-100 bg-white text-xs font-black text-red-600 transition hover:bg-red-50"><Trash2 size={15} /> Remover da rodada</button>
+                <button onClick={() => onRemove(participant)} className="col-span-2 flex min-h-11 items-center justify-center gap-2 rounded-lg border border-red-100 bg-white text-xs font-black text-red-600 fk-press hover:bg-red-50"><Trash2 size={16} aria-hidden="true" /> Remover da rodada</button>
               </div>
               </details>
             ) : null}
@@ -481,14 +482,14 @@ function Card({ children, className = "" }: { children: React.ReactNode; classNa
   return <div className={`fk-section ${className}`}>{children}</div>;
 }
 
-function Feedback({ text, tone }: { text: string; tone: "error" | "success" | "neutral" }) {
+function Feedback({ text, tone }: { text: string; tone: "error" | "neutral" }) {
   const toneClass = {
     error: "bg-red-50 text-red-700 ring-red-100",
     success: "bg-emerald-50 text-emerald-700 ring-emerald-100",
     neutral: "bg-zinc-50 text-zinc-700 ring-zinc-100",
   }[tone];
 
-  return <p role={tone === "error" ? "alert" : tone === "success" ? "status" : undefined} className={`rounded-lg p-3 text-sm font-semibold ring-1 ${toneClass}`}>{text}</p>;
+  return <p role={tone === "error" ? "alert" : undefined} className={`rounded-lg p-3 text-sm font-semibold ring-1 ${toneClass}`}>{text}</p>;
 }
 
 function getStatusLabel(status: string) {

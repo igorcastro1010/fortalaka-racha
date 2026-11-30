@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createMatch, createNextMatch, getRoundMatches, saveMatch, type Match, type MatchPlayer, type MatchesState } from "@/lib/matches/repository";
-import { Minus, Plus, Trophy } from "lucide-react";
+import { Activity, History, ListChecks, Minus, Plus, Trophy } from "lucide-react";
 import { EmptyState, LoadingCards } from "@/components/ui/ScreenState";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { PostRoundSummary } from "@/components/results/PostRoundSummary";
@@ -10,6 +10,7 @@ import { RoundHistory } from "@/components/results/RoundHistory";
 import { ViewTabs } from "@/components/ui/ViewTabs";
 import { useConfirmation } from "@/components/ui/useConfirmation";
 import { useLiveRefresh } from '@/components/live/useLiveRefresh';
+import { DisclosureSummary } from "@/components/ui/AppIcon";
 
 const button = "fk-secondary min-h-11 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-bold disabled:opacity-50";
 
@@ -171,7 +172,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
 
   return <>
     {confirmationDialog}
-    <ViewTabs label="Visão das partidas" value={activeView} onChange={next => { setView(next); onHistoryViewChange?.(next === "history"); }} items={[{ id: "live", label: "Ao vivo" }, { id: "history", label: "Histórico" }, { id: "summary", label: "Resumo" }]} />
+    <ViewTabs label="Visão das partidas" value={activeView} onChange={next => { setView(next); onHistoryViewChange?.(next === "history"); }} items={[{ id: "live", label: "Ao vivo", icon: Activity }, { id: "history", label: "Histórico", icon: History }, { id: "summary", label: "Resumo", icon: ListChecks }]} />
     <div hidden={activeView !== "history"}><RoundHistory active={activeView === "history"} onDetailChange={setHistoryDetailOpen} /></div>
     <section hidden={activeView === "history" && historyDetailOpen} className="fk-section flex flex-col gap-4" aria-label="Partidas da rodada">
 
@@ -207,7 +208,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
     {!draft && activeView !== "history" && <button disabled={busy || loading} onClick={refreshMatches} className={`${button} order-4`}>ATUALIZAR PARTIDAS E FILA</button>}
 
     {activeView === "live" && canCreate && !currentMatch && !draft && !loading && state.times.length >= 2 && <details className="order-3 border-y border-zinc-200 py-2">
-      <summary className="min-h-11 cursor-pointer content-center text-center text-xs font-black">ESCOLHER CONFRONTO MANUALMENTE</summary>
+      <DisclosureSummary className="min-h-11 cursor-pointer content-center text-center text-xs font-black">ESCOLHER CONFRONTO MANUALMENTE</DisclosureSummary>
       <div className="mt-3 grid gap-2">
         {[{ label: "Time A", value: teamA, change: setTeamA }, { label: "Time B", value: teamB, change: setTeamB }].map(item => <label key={item.label} className="text-xs font-bold">{item.label}
           <select value={item.value} onChange={event => item.change(event.target.value)} disabled={busy} className="fk-field mt-1 h-11 w-full rounded-lg border border-zinc-200 bg-white px-2">
@@ -224,7 +225,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
     {activeView === "summary" && currentStatus !== "finalizado" && !loading && <EmptyState icon={Trophy} title="Resumo após o apito final" description="O resumo estará disponível quando o racha for finalizado." />}
     {currentStatus === "finalizado" && !loading && !error && !busy && !draft && <div hidden={activeView !== "summary"}><PostRoundSummary roundId={roundId} date={roundDate} matches={state.partidas} /></div>}
 
-    {activeView === "history" && state.partidas.some(match => match.status !== "aberta") && <details open={historyMatchesExpanded} onToggle={event => setHistoryMatchesExpanded(event.currentTarget.open)} className="order-2 border-t border-zinc-200"><summary className="min-h-12 cursor-pointer content-center text-sm font-bold">Partidas da rodada atual</summary>{state.partidas.map((match, index) => match.status !== "aberta" && <article key={match.id} className="border-b border-zinc-200 py-4">
+    {activeView === "history" && state.partidas.some(match => match.status !== "aberta") && <details open={historyMatchesExpanded} onToggle={event => setHistoryMatchesExpanded(event.currentTarget.open)} className="order-2 border-t border-zinc-200"><DisclosureSummary className="min-h-12 cursor-pointer content-center text-sm font-bold">Partidas da rodada atual</DisclosureSummary>{state.partidas.map((match, index) => match.status !== "aberta" && <article key={match.id} className="border-b border-zinc-200 py-4">
       <p className="text-xs font-black uppercase text-zinc-600">Partida {index + 1}</p>
       <div className="mt-1 flex items-center justify-between gap-2 text-center">
         <p className="min-w-0 flex-1 break-words text-sm font-black">{match.timeA}</p>
@@ -235,7 +236,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
       {match.status === "finalizada" && <p className="mt-1 text-center text-xs font-semibold">{match.placarA === match.placarB ? "Empate" : `Vencedor: ${match.placarA > match.placarB ? match.timeA : match.timeB}`}</p>}
       {match.finalizadaAt && <p className="mt-1 text-center text-xs font-semibold text-zinc-600">Finalizada em {formatDateTime(match.finalizadaAt)}</p>}
       <details className="mt-2 text-xs">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold">Participantes e eventos</summary>
+        <DisclosureSummary className="min-h-11 cursor-pointer py-2 font-semibold">Participantes e eventos</DisclosureSummary>
         {match.jogadores.map(player => <div key={player.jogador_id} className="border-t border-zinc-100 py-2"><PlayerIdentity playerId={player.jogador_id} name={player.nome} avatarUrl={player.avatar_url} size="sm" className="font-semibold" /><p className="mt-1">{player.participou ? `${player.gols} gols / ${player.assistencias} assistencias` : "Nao participou"}</p></div>)}
       </details>
       {organizer && <button disabled={busy} onClick={() => editMatch(match)} className={`${button} mt-2 w-full`}>{match.status === "finalizada" ? "Editar resultado" : "Editar partida"}</button>}
@@ -255,7 +256,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
       </div>
 
       <details className="border-y border-zinc-200 py-2">
-        <summary className="min-h-11 cursor-pointer content-center text-xs font-black">Participação · {draft.jogadores.filter(player => player.participou).length} jogadores</summary>
+        <DisclosureSummary className="min-h-11 cursor-pointer content-center text-xs font-black">Participação · {draft.jogadores.filter(player => player.participou).length} jogadores</DisclosureSummary>
         <div className="mt-2 space-y-3">
         {[draft.timeAId, draft.timeBId].map(teamId => <div key={teamId}>
           <p className="mb-2 text-xs font-black uppercase text-zinc-600">{teamId === draft.timeAId ? draft.timeA : draft.timeB}</p>
@@ -287,8 +288,8 @@ function ScoreControl({ label, value, disabled, onMinus, onPlus }: { label: stri
     <p className="mb-2 min-h-8 break-words text-xs font-black">{label}</p>
     <p className="mb-3 text-4xl font-black tabular-nums">{value}</p>
     <div className="grid grid-cols-2 gap-2">
-      <button className="flex h-11 items-center justify-center rounded-lg border border-zinc-200 bg-white disabled:opacity-40" disabled={disabled || value <= 0} onClick={onMinus} aria-label={`Diminuir placar de ${label}`} title={`Diminuir placar de ${label}`}><Minus size={20} /></button>
-      <button className="flex h-11 items-center justify-center rounded-lg bg-neutral-950 text-white disabled:opacity-40" disabled={disabled} onClick={onPlus} aria-label={`Aumentar placar de ${label}`} title={`Aumentar placar de ${label}`}><Plus size={20} /></button>
+      <button className="fk-press flex h-11 items-center justify-center rounded-lg border border-zinc-200 bg-white disabled:opacity-40" disabled={disabled || value <= 0} onClick={onMinus} aria-label={`Diminuir placar de ${label}`} title={`Diminuir placar de ${label}`}><Minus size={20} aria-hidden="true" /></button>
+      <button className="fk-press flex h-11 items-center justify-center rounded-lg bg-neutral-950 text-white disabled:opacity-40" disabled={disabled} onClick={onPlus} aria-label={`Aumentar placar de ${label}`} title={`Aumentar placar de ${label}`}><Plus size={20} aria-hidden="true" /></button>
     </div>
   </div>;
 }
@@ -296,14 +297,14 @@ function ScoreControl({ label, value, disabled, onMinus, onPlus }: { label: stri
 function EventEditor({ title, field, draft, busy, updatePlayer }: { title: string; field: "gols" | "assistencias"; draft: Match; busy: boolean; updatePlayer: (id: string, patch: Partial<MatchPlayer>) => void }) {
   const players = draft.jogadores.filter(player => player.participou);
   return <details className="border-b border-zinc-200 py-2">
-    <summary className="min-h-11 cursor-pointer content-center text-xs font-black">{title} · {players.reduce((total, player) => total + player[field], 0)} registrados</summary>
+    <DisclosureSummary className="min-h-11 cursor-pointer content-center text-xs font-black">{title} · {players.reduce((total, player) => total + player[field], 0)} registrados</DisclosureSummary>
     <div className="mt-2 space-y-2">
     {!players.length && <p className="text-xs text-zinc-500">Marque participantes para lancar {title.toLowerCase()}.</p>}
     {players.map(player => <div key={player.jogador_id} className="flex items-center gap-1 border-t border-zinc-100 py-3">
       <PlayerIdentity playerId={player.jogador_id} name={player.nome} avatarUrl={player.avatar_url} size="sm" className="flex-1 text-sm font-bold" />
-      <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 disabled:opacity-40" disabled={busy || player[field] <= 0} onClick={() => updatePlayer(player.jogador_id, { [field]: player[field] - 1 })} aria-label={`Diminuir ${title.toLowerCase()} de ${player.nome}`} title={`Diminuir ${title.toLowerCase()}`}><Minus size={18} /></button>
+      <button className="fk-press flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 disabled:opacity-40" disabled={busy || player[field] <= 0} onClick={() => updatePlayer(player.jogador_id, { [field]: player[field] - 1 })} aria-label={`Diminuir ${title.toLowerCase()} de ${player.nome}`} title={`Diminuir ${title.toLowerCase()}`}><Minus size={16} aria-hidden="true" /></button>
       <span className="w-8 text-center text-base font-black tabular-nums">{player[field]}</span>
-      <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 disabled:opacity-40" disabled={busy} onClick={() => updatePlayer(player.jogador_id, { [field]: player[field] + 1 })} aria-label={`Adicionar ${title.toLowerCase()} de ${player.nome}`} title={`Adicionar ${title.toLowerCase()}`}><Plus size={18} /></button>
+      <button className="fk-press flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 disabled:opacity-40" disabled={busy} onClick={() => updatePlayer(player.jogador_id, { [field]: player[field] + 1 })} aria-label={`Adicionar ${title.toLowerCase()} de ${player.nome}`} title={`Adicionar ${title.toLowerCase()}`}><Plus size={16} aria-hidden="true" /></button>
     </div>)}
     </div>
   </details>;

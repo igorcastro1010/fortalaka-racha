@@ -1,6 +1,7 @@
 "use client";
 
-import { RefreshCw, Shuffle, Users } from "lucide-react";
+import { RefreshCw, Shuffle, SlidersHorizontal, Users } from "lucide-react";
+import { AppIcon, ScreenTitle, SuccessFeedback } from "@/components/ui/AppIcon";
 import { useEffect, useState } from "react";
 import { EmptyState, LoadingCards } from "@/components/ui/ScreenState";
 import { PlayerAvatar } from "@/components/players/PlayerAvatar";
@@ -26,6 +27,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
   const [adjustMode, setAdjustMode] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDrawing, setIsDrawing] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const { confirm, confirmationDialog } = useConfirmation();
@@ -115,6 +117,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
     }
 
     setIsSaving(true);
+    setIsDrawing(true);
 
     try {
       const nextDraw = drawTeams(fieldPlayersToUse);
@@ -129,6 +132,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
       setError("Não foi possível salvar o sorteio. Tente novamente.");
     } finally {
       setIsSaving(false);
+      setIsDrawing(false);
     }
   }
 
@@ -212,13 +216,13 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
     <section className="flex flex-col gap-3">
       {confirmationDialog}
       <div>
-        <h2 className="text-[29px] font-black leading-tight">Times</h2>
+        <ScreenTitle icon={Users}>Times</ScreenTitle>
         <p className="mt-0.5 text-xs font-black uppercase tracking-normal text-zinc-500">
           Sorteio da rodada
         </p>
       </div>
 
-      {organizer && <ViewTabs label="Áreas dos times" value={view} onChange={setView} items={[{ id: "times", label: "Times" }, { id: "ajustes", label: "Ajustes" }]} />}
+      {organizer && <ViewTabs label="Áreas dos times" value={view} onChange={setView} items={[{ id: "times", label: "Times", icon: Users }, { id: "ajustes", label: "Ajustes", icon: SlidersHorizontal }]} />}
 
       {roundState ? <>
       <RoundStatusBadge status={roundStatus} />
@@ -226,7 +230,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
       <Card className="order-[5] flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-50 text-red-600">
-            <Users size={19} />
+            <AppIcon icon={Users} />
           </div>
           <div>
             <p className="text-xl font-black tracking-normal text-neutral-950">{confirmedPlayersCount} participantes</p>
@@ -245,6 +249,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
           adjustMode={adjustMode}
           isSaving={isSaving}
           onDraw={handleDrawTeams}
+          isDrawing={isDrawing}
           onToggleAdjust={() => {
             setAdjustMode((current) => !current);
             setSelectedPlayerId(null);
@@ -259,7 +264,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
         try { await reloadPersistedTeams(); } catch { setError("Não foi possível carregar os times desta rodada."); }
         finally { setIsLoading(false); }
       }}>Tentar novamente</button></> : null}
-      {message ? <Feedback tone="success" text={message} /> : null}
+      {message && <SuccessFeedback>{message}</SuccessFeedback>}
       {listClosed && !hasPlayersToDraw ? <Feedback tone="neutral" text="Nenhum participante disponível para sorteio." /> : null}
       {adjustMode && view === "ajustes" ? <Feedback tone="neutral" text="Toque em um jogador e depois em outro jogador de outro time para trocar." /> : null}
 
@@ -304,6 +309,7 @@ function OrganizerControls({
   finalized,
   adjustMode,
   isSaving,
+  isDrawing,
   onDraw,
   onToggleAdjust,
   onConfirm,
@@ -315,6 +321,7 @@ function OrganizerControls({
   finalized: boolean;
   adjustMode: boolean;
   isSaving: boolean;
+  isDrawing: boolean;
   onDraw: () => void;
   onToggleAdjust: () => void;
   onConfirm: () => void;
@@ -326,23 +333,23 @@ function OrganizerControls({
       <button
         onClick={onDraw}
         disabled={(!listClosed && !confirmed) || finalized || !canDraw || isSaving}
-        className="flex h-12 items-center justify-center gap-2 rounded-lg bg-red-600 text-sm font-black uppercase tracking-normal text-white shadow-md shadow-red-600/20 transition hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-12 items-center justify-center gap-2 rounded-lg bg-red-600 text-sm font-black uppercase tracking-normal text-white shadow-md shadow-red-600/20 fk-press hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {hasDraw ? <RefreshCw size={18} /> : <Shuffle size={18} />}
+        <AppIcon icon={hasDraw ? RefreshCw : Shuffle} motion={isDrawing ? hasDraw ? "refresh" : "shuffle" : undefined} />
         {hasDraw ? "Sortear novamente" : "Sortear times"}
       </button>
       <div className="grid grid-cols-2 gap-2">
         <button
           onClick={onToggleAdjust}
           disabled={!hasDraw || !listClosed || finalized || isSaving}
-          className="order-2 h-11 rounded-lg border border-zinc-200 bg-white text-xs font-bold uppercase text-zinc-700 transition hover:bg-zinc-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+          className="order-2 h-11 rounded-lg border border-zinc-200 bg-white text-xs font-bold uppercase text-zinc-700 fk-press hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {adjustMode ? "Concluir ajuste" : "Ajustar times"}
         </button>
         <button
           onClick={onConfirm}
           disabled={!hasDraw || !listClosed || isSaving || finalized}
-          className="h-11 rounded-lg bg-neutral-950 text-xs font-black uppercase text-white shadow-sm transition hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-11 rounded-lg bg-neutral-950 text-xs font-black uppercase text-white shadow-sm fk-press hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSaving ? "Salvando..." : "Confirmar times"}
         </button>
@@ -443,14 +450,14 @@ function PlayerPill({
   );
 }
 
-function Feedback({ text, tone }: { text: string; tone: "error" | "success" | "neutral" }) {
+function Feedback({ text, tone }: { text: string; tone: "error" | "neutral" }) {
   const toneClass = {
     error: "bg-red-50 text-red-700 ring-red-100",
     success: "bg-emerald-50 text-emerald-700 ring-emerald-100",
     neutral: "bg-zinc-50 text-zinc-700 ring-zinc-100",
   }[tone];
 
-  return <p role={tone === "error" ? "alert" : tone === "success" ? "status" : undefined} className={`rounded-lg p-3 text-sm font-semibold ring-1 ${toneClass}`}>{text}</p>;
+  return <p role={tone === "error" ? "alert" : undefined} className={`rounded-lg p-3 text-sm font-semibold ring-1 ${toneClass}`}>{text}</p>;
 }
 
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {

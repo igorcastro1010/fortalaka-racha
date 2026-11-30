@@ -209,7 +209,7 @@ function PasswordInput({
 }) {
   return (
     <div className="fk-field mt-2 flex h-12! min-h-12! items-center gap-3 rounded-md border border-neutral-400 bg-white px-3 py-0! focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500">
-      <Lock className="shrink-0 text-neutral-500" size={18} aria-hidden="true" />
+      <Lock className="shrink-0 text-neutral-500" size={16} aria-hidden="true" />
       <input
         className="h-full min-w-0 flex-1 bg-transparent text-base text-neutral-950 outline-none placeholder:text-neutral-500 disabled:cursor-not-allowed disabled:opacity-70"
         id={id}

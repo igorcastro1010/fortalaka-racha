@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Users } from "lucide-react";
+import { CircleCheck, Star, Users } from "lucide-react";
+import { AppIcon, SuccessFeedback } from "@/components/ui/AppIcon";
 import { EmptyState, LoadingCards } from "@/components/ui/ScreenState";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { attributes } from "@/lib/ratings/summary";
@@ -100,7 +101,7 @@ export function EvaluationScreen({ roundId, onStateChange, onReadStatusChange, r
       setState(next);
       onStateChange?.(next);
       setSelected(null);
-      setMessage("Avaliação enviada ✓");
+      setMessage("Avaliação enviada");
     } catch (e) {
       console.error("Enviar avaliação", e);
       setError("Não foi possível enviar a avaliação. Tente novamente.");
@@ -118,10 +119,10 @@ export function EvaluationScreen({ roundId, onStateChange, onReadStatusChange, r
 
     {loading && <LoadingCards label="Carregando avaliacoes..." />}
     {error && <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700 ring-1 ring-red-100"><p>{error}</p><button onClick={reload} className="mt-2 min-h-11 underline">Tentar novamente</button></div>}
-    {message && <Status tone="success" text={message} />}
+    {message && <SuccessFeedback>{message}</SuccessFeedback>}
 
     {!loading && !error && !state && <Card><p className="text-xs font-black uppercase tracking-normal text-zinc-500">Nenhuma rodada com avaliacoes disponiveis.</p></Card>}
-    {state && !state.open && <Status tone="neutral" text="As avaliacoes desta rodada estao fechadas. Voce pode consultar o que ja enviou." />}
+    {state && !state.open && <p className="rounded-lg bg-zinc-50 p-3 text-sm font-bold text-zinc-700 ring-1 ring-zinc-100">As avaliacoes desta rodada estao fechadas. Voce pode consultar o que ja enviou.</p>}
     {state && !state.canEvaluate && state.open && <Card><p className="text-sm font-bold text-zinc-600">Voce nao tem companheiros elegiveis para avaliar nesta rodada. Apenas quem participou de partida finalizada pode avaliar.</p></Card>}
 
     {state && <div hidden={Boolean(selected)}><Card className="space-y-4">
@@ -136,7 +137,7 @@ export function EvaluationScreen({ roundId, onStateChange, onReadStatusChange, r
         {state.players.map(player => <div key={player.jogador_id} className="flex min-h-16 items-center gap-3 py-2">
           <div className="min-w-0 flex-1">
             <PlayerIdentity playerId={player.jogador_id} name={player.nome} avatarUrl={player.avatar_url} size="md" className="[&>span]:text-base [&>span]:font-black" />
-            <p className={`mt-1 ml-12 text-xs font-black ${player.avaliado ? "text-emerald-700" : "text-amber-700"}`}>{player.avaliado ? "Avaliado ✓" : "Pendente"}</p>
+            <p className={`mt-1 ml-12 flex items-center gap-1 text-xs font-black ${player.avaliado ? "text-emerald-700" : "text-amber-700"}`}>{player.avaliado && <AppIcon icon={CircleCheck} size={16} />}{player.avaliado ? "Avaliado" : "Pendente"}</p>
           </div>
           {(state.open || player.avaliado) && <button onClick={() => openPlayer(player)} disabled={saving || loading || Boolean(error) || (state.open && !state.canEvaluate)} aria-label={`${state.open ? player.avaliado ? "Editar avaliação de" : "Avaliar" : "Ver avaliação de"} ${player.nome}`} className="fk-secondary min-h-11 shrink-0 rounded-lg border border-zinc-300 px-3 text-xs font-black text-neutral-950 focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50">{state.open ? player.avaliado ? "EDITAR" : "AVALIAR" : "VER"}</button>}
         </div>)}
@@ -156,11 +157,11 @@ export function EvaluationScreen({ roundId, onStateChange, onReadStatusChange, r
         <div className="grid grid-cols-5 gap-2">
           {[1, 2, 3, 4, 5].map(value => {
             const active = scores[key] === value;
-            return <button aria-label={`${label}: ${value} de 5`} aria-pressed={active} key={value} disabled={saving || !canEdit} onClick={() => setScores(current => ({ ...current, [key]: value }))} className={`h-12 rounded-lg text-base font-black ring-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60 ${active ? "bg-red-700 text-white ring-red-700" : "bg-white text-zinc-800 ring-zinc-300"}`}>{value}</button>;
+            return <button aria-label={`${label}: ${value} de 5`} aria-pressed={active} key={value} disabled={saving || !canEdit} onClick={() => setScores(current => ({ ...current, [key]: value }))} className={`fk-press h-12 rounded-lg text-base font-black ring-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60 ${active ? "bg-red-700 text-white ring-red-700" : "bg-white text-zinc-800 ring-zinc-300"}`}>{value}</button>;
           })}
         </div>
       </div>)}
-      <button onClick={submit} disabled={saving || !canEdit} className="fk-primary min-h-12 w-full rounded-lg bg-red-700 px-3 text-sm font-black uppercase text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60">{saving ? "Enviando..." : "ENVIAR AVALIAÇÃO"}</button>
+      <button onClick={submit} disabled={saving || !canEdit} className="fk-primary min-h-12 w-full rounded-lg bg-red-700 px-3 text-sm font-black uppercase text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60"><AppIcon icon={Star} size={16} />{saving ? "Enviando..." : "ENVIAR AVALIAÇÃO"}</button>
       {!state?.open && <p className="text-center text-xs font-bold text-zinc-500">Avaliacoes fechadas para edicao.</p>}
       <button disabled={saving} onClick={() => setSelected(null)} className="fk-secondary min-h-11 w-full rounded-lg border border-zinc-300 text-sm font-bold disabled:opacity-50">Voltar aos companheiros</button>
     </Card></div>}
@@ -169,9 +170,4 @@ export function EvaluationScreen({ roundId, onStateChange, onReadStatusChange, r
 
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <div className={`fk-panel min-w-0 ${className}`}>{children}</div>;
-}
-
-function Status({ text, tone }: { text: string; tone: "neutral" | "success" }) {
-  const toneClass = tone === "success" ? "bg-emerald-50 text-emerald-700 ring-emerald-100" : "bg-zinc-50 text-zinc-700 ring-zinc-100";
-  return <p role={tone === "success" ? "status" : undefined} className={`rounded-lg p-3 text-sm font-bold ring-1 ${toneClass}`}>{text}</p>;
 }

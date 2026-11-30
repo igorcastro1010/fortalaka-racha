@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { Flag, Trophy } from "lucide-react";
+import { ScreenTitle } from "@/components/ui/AppIcon";
 import { isOrganizer, type Profile } from "@/lib/auth/roles";
 import { RankingScreen } from "@/components/players/StatisticsViews";
 import { MatchesPanel } from "@/components/rounds/MatchesPanel";
@@ -20,8 +22,8 @@ export function ResultsScreen({ profile }: { profile: Profile }) {
   const { round, loading, error, retry } = useCurrentRound(!editing);
 
   return <section className="space-y-3.5">
-    <div><h2 className="text-[29px] font-black leading-tight">Resultados</h2><p className="mt-1 text-sm font-bold text-zinc-600">Partidas, placares e desempenho</p></div>
-    <ViewTabs label="Áreas de Resultados" value={view} onChange={next => { setView(next); if (next === "ranking") setRankingVisited(true); }} items={[{ id: "matches", label: "Partidas" }, { id: "ranking", label: "Ranking" }]} />
+    <div><ScreenTitle icon={Flag}>Resultados</ScreenTitle><p className="mt-1 text-sm font-bold text-zinc-600">Partidas, placares e desempenho</p></div>
+    <ViewTabs label="Áreas de Resultados" value={view} onChange={next => { setView(next); if (next === "ranking") setRankingVisited(true); }} items={[{ id: "matches", label: "Partidas", icon: Flag }, { id: "ranking", label: "Ranking", icon: Trophy }]} />
     {rankingVisited && <div hidden={view !== "ranking"}><RankingScreen sort={rankingSort} onSortChange={setRankingSort} /></div>}
     <div hidden={view !== "matches"} className="space-y-4">
       <RoundLoadStatus loading={loading} error={error} empty={!round} retry={retry} />
