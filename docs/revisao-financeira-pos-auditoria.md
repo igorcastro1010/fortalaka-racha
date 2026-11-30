@@ -1,0 +1,9 @@
+# Revisão financeira e segurança — preparação local
+
+As migrações `penalidades-revisao-financeira.sql` e `seguranca-funcoes-pos-auditoria.sql` são incrementais e dependem da migração de produção `20261130025311_penalidades_ausencia_financeiro_administracao`. Aplicar somente após backup restaurável confirmado, homologação integrada e autorização. A revisão exige participante confirmado, pagamento pendente e aceite anterior; valida a proposta sob bloqueio, grava aceite e itens sem alterar participante, lista ou times. Isenção e aceite não são pagamento.
+
+As cinco funções `handle_new_user`, `validar_avaliacao`, `validar_evento_partida`, `validar_jogador_partida` e `validar_partida` são triggers, não RPCs necessárias ao anônimo. Os helpers `is_organizer` e `profile_role` são usados por políticas para authenticated; a migração preserva esse grant. `set_updated_at` usa `now()` e passa a fixar `pg_catalog, pg_temp`. O teste inclui criação de perfil por trigger e políticas. Conferir novamente dependências e executar regressões em ambiente isolado antes de aplicar.
+
+Planos em produção, apenas EXPLAIN: a busca de penalidades usa índice existente; a busca de aceite escolheu varredura sequencial e ordenação com tabela ainda sem dados. Não há evidência de ganho real que justifique índice adicional agora. A organização está no plano Free e a proteção de senhas vazadas exige Pro ou superior conforme https://supabase.com/docs/guides/auth/password-security ; nenhum upgrade foi feito. Backup restaurável não foi confirmado nesta sessão.
+
+Limites: o fluxo de isenção depois do fechamento depende do jogador atualizar a tela se a alteração ocorrer enquanto ela estiver aberta; não foi adicionado polling. A homologação completa com Supabase isolado deve ser concluída antes da publicação. Sem SQL remoto nem deploy nesta tarefa.

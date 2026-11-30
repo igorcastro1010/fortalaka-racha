@@ -33,13 +33,17 @@ const server=createServer(async(request,response)=>{
     const chunks=[];for await(const chunk of request)chunks.push(chunk);
     const {name,args}=JSON.parse(Buffer.concat(chunks).toString());
     if(name==='precisa_reaceitar_penalidades'){response.setHeader('Content-Type','application/json');response.end(JSON.stringify({data:revision,error:null}));return;}
-    if(name==='consultar_penalidades_inscricao'){
+    if(name==='consultar_penalidades_inscricao'||name==='consultar_revisao_financeira'){
       response.setHeader('Content-Type','application/json');
       if(url.searchParams.has('failConsult')){response.end(JSON.stringify({data:null,error:{message:'offline'}}));return;}
       const ids=Array.from({length:penaltyCount},(_,i)=>`penalty-${i}`);
       response.end(JSON.stringify({data:{penalidades:ids,detalhes:ids.map(id=>({id,data:'2026-11-01'})),valor_racha_centavos:1500,penalidade_centavos:300*penaltyCount,total_centavos:1500+300*penaltyCount},error:null}));return;
     }
     requests++;
+    if(name==='aceitar_revisao_financeira'){
+      assert.equal(args.p_aceito,true); assert.equal(args.p_total_centavos,1500+300*penaltyCount);
+      revision=false; response.setHeader('Content-Type','application/json'); response.end(JSON.stringify({error:null})); return;
+    }
     if(name==='aceitar_penalidades_e_inscrever'){
       response.setHeader('Content-Type','application/json');
       if(staleOnce){staleOnce=false;penaltyCount=2;response.end(JSON.stringify({error:{message:'alterado'}}));return;}
@@ -80,11 +84,11 @@ try {
   staleOnce=true;await penalty.getByRole('button',{name:'Aceitar e continuar'}).click();
   await penalty.getByRole('alert').waitFor();assert((await penalty.textContent()).includes('21,00'));assert.equal(await penalty.getByRole('checkbox').isChecked(),false);
   await penalty.getByRole('checkbox').check();await penalty.getByRole('button',{name:'Aceitar e continuar'}).click();await page.getByRole('button',{name:'SAIR DA LISTA',exact:true}).waitFor();
-  revision=true;penaltyCount=0;await page.reload();await page.getByRole('button',{name:'Revisar cobrança'}).click();
+  revision=true;penaltyCount=0;roundStatus='lista_fechada';await page.reload();await page.getByRole('button',{name:'Revisar cobrança'}).click();
   await penalty.getByText('Sua cobrança foi alterada. Confira e aceite o valor atualizado para participar.').waitFor();
   assert((await penalty.textContent()).includes('15,00'));await penalty.getByRole('checkbox').check();await penalty.getByRole('button',{name:'Aceitar e continuar'}).click();
   await penalty.waitFor({state:'hidden'});assert.equal(participants.get('player').status,'confirmado');
-  participants.clear();penaltyCount=0;
+  participants.clear();penaltyCount=0;roundStatus='aberto';
   await page.goto(base+'/?fail=1');await page.getByRole('button',{name:'ENTRAR NA LISTA',exact:true}).click();await page.getByRole('radio',{name:'Dinheiro',exact:true}).check();await page.getByRole('button',{name:'CONFIRMAR INSCRIÇÃO',exact:true}).click();
   await page.getByRole('alert').waitFor();assert.equal(await page.getByRole('alert').textContent(),'Não foi possível entrar na lista. Tente novamente.');
   assert(!(await page.locator('body').textContent()).includes(technical));assert.equal(participants.size,0);

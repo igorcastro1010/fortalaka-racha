@@ -76,3 +76,25 @@ assert sum(x.returncode == 0 for x in attempts) == 1, [x.stderr for x in attempt
 status = scalar(f"select status from public.penalidades_ausencia where id='{penalty}'")
 assert status in ('isenta', 'quitada'), status
 print('PASS cobrança em rodadas distintas e isenção concorrente com pagamento')
+
+# Revisão simultânea de participante existente não reabre a lista nem duplica aceite.
+player2, absent2, round2 = [str(uuid.uuid4()) for _ in range(3)]
+sql(f"""
+insert into auth.users values ('{player2}','outro@example.invalid','{{"name":"Outro"}}');
+select set_config('request.jwt.claim.sub','{admin}',false);
+insert into public.rachas(id,nome,data) values ('{absent2}','Falta','2026-01-01'),('{round2}','Fechada','2026-02-01');
+insert into public.racha_participantes(racha_id,jogador_id,nome,tipo,status,forma_pagamento)
+ values('{absent2}','{player2}','Outro','linha','confirmado','pix');
+select public.registrar_presenca('{absent2}','{player2}',false,0);
+""")
+proposal2 = json.loads(sql(f"select public.consultar_penalidades_inscricao('{round2}');", player2).stdout.strip().splitlines()[-1])
+ids2 = json.dumps(proposal2['penalidades'])
+sql(f"select public.aceitar_penalidades_e_inscrever('{round2}','pix',true,1800,'{ids2}'::jsonb);", player2)
+sql(f"select public.isentar_penalidade('{proposal2['penalidades'][0]}','Teste isolado');", admin)
+sql(f"select set_config('request.jwt.claim.sub','{admin}',false); update public.rachas set estado='lista_fechada' where id='{round2}';")
+before = int(scalar(f"select count(*) from public.aceites_penalidade where racha_id='{round2}' and jogador_id='{player2}'"))
+results = parallel(f"select public.aceitar_revisao_financeira('{round2}',true,1500,'[]'::jsonb);", player2)
+assert all(x.returncode == 0 for x in results), [x.stderr for x in results]
+assert int(scalar(f"select count(*) from public.aceites_penalidade where racha_id='{round2}' and jogador_id='{player2}'")) == before + 1
+assert scalar(f"select estado from public.rachas where id='{round2}'") == 'lista_fechada'
+print('PASS revisão simultânea com lista fechada e isenção total')
