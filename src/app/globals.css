@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./opening.css";
 
 :root {
   --background: #fafafa;
@@ -155,72 +156,6 @@ html {
   .fk-sheet { position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 520px; border-radius: 8px 8px 0 0; padding: 24px 20px max(24px, env(safe-area-inset-bottom)); }
   .fk-sheet::backdrop { background: #0009; }
 }
-
-/* Keep the mark centered while the destination route streams in. */
-.fk-opening-screen,
-.fk-app-opening {
-  place-items: center;
-  background: #171717;
-}
-
-.fk-opening-screen {
-  position: relative;
-  display: grid;
-  min-height: 100dvh;
-}
-
-.fk-opening-action {
-  position: absolute;
-  bottom: max(24px, env(safe-area-inset-bottom));
-}
-
-.fk-opening-crest-image { clip-path: circle(45%); }
-.fk-opening-trace, .fk-app-opening { display: none; }
-
-@media screen and (prefers-reduced-motion: no-preference) {
-  .fk-app-opening {
-    position: fixed;
-    inset: 0;
-    z-index: 30;
-    display: grid;
-    pointer-events: none;
-    animation: fk-app-reveal 1200ms cubic-bezier(.45, 0, .35, 1) both;
-  }
-
-  .fk-opening-crest[data-draw="true"] {
-    animation: fk-crest-settle 820ms var(--fk-ease-out) both;
-  }
-
-  .fk-opening-crest[data-draw="true"] .fk-opening-trace { display: block; }
-  .fk-opening-crest[data-draw="true"] .fk-opening-trace > path {
-    stroke-dasharray: 1;
-    animation: fk-crest-stroke var(--stroke-duration, 520ms) cubic-bezier(.3, .2, .68, .86) var(--stroke-delay, 0ms) both;
-  }
-
-  .fk-opening-trace > path:nth-child(2) { --stroke-delay: 80ms; --stroke-duration: 440ms; }
-  .fk-opening-trace > path:nth-child(3) { --stroke-delay: 140ms; --stroke-duration: 320ms; }
-  .fk-opening-trace > path:nth-child(4) { --stroke-delay: 240ms; --stroke-duration: 400ms; }
-  .fk-opening-trace > path:nth-child(5) { --stroke-delay: 310ms; --stroke-duration: 440ms; }
-  .fk-opening-trace > path:nth-child(6) { --stroke-delay: 400ms; --stroke-duration: 310ms; }
-  .fk-opening-trace > path:nth-child(7) { --stroke-delay: 540ms; --stroke-duration: 190ms; }
-  .fk-opening-trace > path:nth-child(8) { --stroke-delay: 585ms; --stroke-duration: 250ms; }
-  .fk-opening-trace > path:nth-child(9) { --stroke-delay: 675ms; --stroke-duration: 160ms; }
-
-  .fk-opening-crest[data-draw="true"] .fk-opening-crest-image {
-    animation: fk-crest-image 300ms ease-in-out 650ms both;
-  }
-
-  body:has(:focus-visible) .fk-app-opening { visibility: hidden !important; }
-}
-
-@keyframes fk-app-reveal {
-  0%, 78% { opacity: 1; visibility: visible; }
-  to { opacity: 0; visibility: hidden; }
-}
-
-@keyframes fk-crest-settle { from { transform: scale(.97); } }
-@keyframes fk-crest-stroke { from { stroke-dashoffset: 1; } }
-@keyframes fk-crest-image { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: no-preference) {
   :where(.fk-primary, .fk-secondary, .fk-destructive, .fk-tertiary, .fk-press) {

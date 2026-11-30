@@ -18,7 +18,11 @@ for(const path of ['/sw.js','/offline.html','/pwa/offline.js','/pwa/apple-touch-
  }
 }
 const opening=await fetch(base+manifest.start_url,{redirect:'manual'});
-assert.equal(opening.status,200);assert.match(await opening.text(),/fk-opening-crest/);
+assert.equal(opening.status,200);
+const openingHtml=await opening.text();
+assert.match(openingHtml,/<style>[^<]*fk-crest-stroke/);
+assert.match(openingHtml,/<svg[^>]*fk-opening-crest/);
+assert.doesNotMatch(openingHtml,/<link[^>]+rel=["']stylesheet["']|<script[^>]+src=/i);
 const login=await fetch(base+'/login');assert.equal(login.status,200);const html=await login.text();
 assert.equal((html.match(/<link[^>]+rel="manifest"/g)||[]).length,1);
 assert.equal((html.match(/<meta[^>]+name="viewport"/g)||[]).length,1);

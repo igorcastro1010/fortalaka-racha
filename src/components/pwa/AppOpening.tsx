@@ -24,5 +24,5 @@ export function AppOpening({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   }, []);
 
-  return <div key={opening} aria-hidden="true" className="fk-app-opening">{children}</div>;
+  return <div key={opening} aria-hidden="true" className="fk-app-opening" data-opening={opening}>{children}</div>;
 }

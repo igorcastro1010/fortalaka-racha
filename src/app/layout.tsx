@@ -4,6 +4,7 @@ import "./globals.css";
 import { PwaExperience } from "@/components/pwa/PwaExperience";
 import { AppOpening } from "@/components/pwa/AppOpening";
 import { OpeningCrest } from "@/components/brand/OpeningCrest";
+import { handoffScript } from "@/components/pwa/opening-handoff";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -34,10 +35,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
+      suppressHydrationWarning
       style={{ backgroundColor: "#171717" }}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
+        <script dangerouslySetInnerHTML={{ __html: handoffScript }} />
         <AppOpening><OpeningCrest draw /></AppOpening>
         <PwaExperience />
         {children}
