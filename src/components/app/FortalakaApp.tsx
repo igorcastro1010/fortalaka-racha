@@ -287,7 +287,7 @@ function BottomNav({ activeTab, onChange }: { activeTab: Tab; onChange: (tab: Ta
   const activeIndex = tabs.findIndex(tab => tab.id === activeTab);
   const [animatedTab, setAnimatedTab] = useState<Tab>();
   return (
-    <nav aria-label="Navegação principal" className="fk-bottom-nav fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[640px] px-2 pb-[calc(8px+env(safe-area-inset-bottom))] pt-2">
+    <nav aria-label="Navegação principal" className="fk-bottom-nav z-20">
       <div className="relative grid grid-cols-5">
         <span aria-hidden="true" className="fk-nav-indicator" style={{ opacity: activeIndex < 0 ? 0 : 1, transform: `translateX(${Math.max(0, activeIndex) * 100}%)` }} />
         {tabs.map((tab) => {
@@ -302,7 +302,7 @@ function BottomNav({ activeTab, onChange }: { activeTab: Tab; onChange: (tab: Ta
                 if (!isActive) setAnimatedTab(tab.id);
                 onChange(tab.id);
               }}
-              className="fk-nav-item fk-press relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-bold leading-tight"
+              className="fk-nav-item fk-press relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-bold leading-tight min-[350px]:text-[11px]"
             >
               <AppIcon icon={tab.icon} motion={isActive && animatedTab === tab.id ? tab.motion : undefined} />
               <span>{tab.label}</span>
