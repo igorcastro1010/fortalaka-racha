@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, RefreshCw, ShieldCheck } from "lucide-react";
+import { DisclosureSummary, AppIcon } from "@/components/ui/AppIcon";
 import { isOrganizer, type Profile } from "@/lib/auth/roles";
 import type { RoundDetails } from "@/lib/rounds/repository";
 import type { MatchesState } from "@/lib/matches/repository";
@@ -51,18 +52,18 @@ function OrganizerRoundPanel({ round, matches, matchesError, loading, onRefresh,
 
   return <section aria-label="Painel do Organizador" aria-busy={pending} className="fk-section space-y-4">
     <div className="flex items-center gap-2">
-      <ShieldCheck size={20} className="shrink-0 text-red-700" aria-hidden="true" />
+      <span className="fk-heading-icon"><AppIcon icon={ShieldCheck} /></span>
       <div className="min-w-0 flex-1"><h3 className="text-sm font-black uppercase">Painel do Organizador</h3><p className="mt-1 text-xs text-zinc-600">{dateLabel(round.date)}</p></div>
-      <button onClick={onRefresh} disabled={pending} aria-label="Atualizar painel" title="Atualizar painel" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 disabled:opacity-40"><RefreshCw size={18} aria-hidden="true" /></button>
+      <button onClick={onRefresh} disabled={pending} aria-label="Atualizar painel" title="Atualizar painel" className="fk-press flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 disabled:opacity-40"><AppIcon icon={RefreshCw} motion={pending ? "refresh" : undefined} /></button>
     </div>
     <p role="status" className="border-l-2 border-red-700 py-1 pl-3 text-sm font-semibold">{view.alert}</p>
     {pending && <p className="text-xs text-zinc-600">Atualizando indicadores...</p>}
     {errors.length > 0 && <p role="alert" className="text-sm text-red-700">{errors.join(" ")} Use Atualizar painel para tentar novamente.</p>}
     <p className="text-xs font-bold text-zinc-600">Próxima ação</p>
-    <button onClick={() => onNavigate(view.primary.destination)} className="fk-primary w-full">{view.primary.label}<ArrowRight size={18} aria-hidden="true" /></button>
+    <button onClick={() => onNavigate(view.primary.destination)} className="fk-primary w-full">{view.primary.label}<ArrowRight size={16} aria-hidden="true" /></button>
     <RoundProgress status={round.status} evaluationsCompleted={view.evaluationsCompleted} />
     <details className="border-b border-zinc-200 pb-2">
-      <summary className="min-h-11 cursor-pointer content-center text-sm font-bold">Detalhes da organização</summary>
+      <DisclosureSummary className="min-h-11 cursor-pointer content-center text-sm font-bold">Detalhes da organização</DisclosureSummary>
       <div className="space-y-4 pt-3">
       <dl aria-label="Indicadores da rodada" className="grid grid-cols-2 gap-4">{[
         ["Participantes", String(view.confirmed)], ["Times", view.teamCount === null ? "—" : String(view.teamCount)],

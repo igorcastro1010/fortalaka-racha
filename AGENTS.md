@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## graphify
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships. Use it to locate code and trace dependencies between files, modules, and symbols.
 
 When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
 
@@ -37,6 +37,14 @@ Use as skills locais conforme a tarefa, combinando-as quando necessario:
 - Backend, Supabase e regras de negocio: `.agents/skills/fortalaka-backend/SKILL.md`.
 - Frontend, design e UX: `.agents/skills/fortalaka-ui/SKILL.md`.
 - Antes de finalizar tarefas: `.agents/skills/fortalaka-release/SKILL.md`.
+
+### Find Skills
+
+Use a [Find Skills oficial](https://skills.sh/vercel-labs/skills/find-skills) quando a tarefa exigir conhecimentos, ferramentas ou fluxos que as skills disponíveis não cubram. Consulte as skills do projeto e do ambiente primeiro. Se alguma já cobrir a necessidade, use-a diretamente. Para uma lacuna concreta, faça uma busca específica com `npx skills find <termos>`, conforme a orientação da skill. Reutilize instalações globais ou locais existentes.
+
+## Obsidian
+
+Quando houver um vault do projeto configurado, consulte as notas relevantes para retomar decisões, convenções e pendências. Registre decisões confirmadas e aprendizados reutilizáveis na nota correspondente, com data e referência ao commit, issue ou documento quando houver. Preserve o histórico das notas e mantenha credenciais, dados pessoais e logs brutos fora do vault. Se o vault ou a nota não estiver acessível, prossiga com as fontes do projeto. Veja a [documentação do Obsidian CLI](https://obsidian.md/help/cli).
 
 ## Diagnóstico de bugs
 

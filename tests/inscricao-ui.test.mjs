@@ -105,7 +105,15 @@ try {
   await page.getByRole('button',{name:'SAIR DA LISTA',exact:true}).waitFor();
   assert.equal(requests,before+1);assert.equal(await page.getByLabel('Contador').textContent(),'1 participantes');
   assert.equal(await page.locator('li').allTextContents().then(rows=>rows.join(',')),'Jogador teste');
-  assert((await page.locator('body').textContent()).includes('Você entrou na lista ✓'));assert.equal(await page.getByRole('dialog').count(),0);
+  const success=page.getByRole('status').filter({hasText:'Você entrou na lista'});
+  assert.equal(await success.textContent(),'Você entrou na lista');
+  const successIcon=success.locator('svg[aria-hidden="true"]');
+  assert.equal(await successIcon.count(),1);
+  assert.notEqual(await successIcon.evaluate(e=>getComputedStyle(e).animationName),'none');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await successIcon.evaluate(e=>getComputedStyle(e).animationName),'none');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  assert.equal(await page.getByRole('dialog').count(),0);
   await page.reload();await page.getByRole('button',{name:'SAIR DA LISTA',exact:true}).waitFor();assert.equal(participants.size,1);
   assert.equal(await page.getByRole('radio').count(),0);
   await page.getByText('Dinheiro · Pendente',{exact:true}).waitFor();

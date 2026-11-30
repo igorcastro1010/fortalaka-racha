@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { ShieldAlert } from "lucide-react";
+import { AppIcon, DisclosureSummary } from "@/components/ui/AppIcon";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { penaltyRpc } from "@/lib/rounds/penalties";
 import { money, parseAmount } from "@/lib/payments/summary";
@@ -42,7 +44,7 @@ export function PenaltyAdmin() {
   const pendingByPlayer = new Map<string, number>();
   for (const item of panel?.penalidades ?? []) if (item.status === "pendente" || item.status === "aceita") pendingByPlayer.set(item.jogador_id, (pendingByPlayer.get(item.jogador_id) ?? 0) + item.valor_centavos);
   return <section className="fk-section"><details onToggle={event => { const value = event.currentTarget.open; setOpen(value); if (value) void load(); }}>
-    <summary className="min-h-11 cursor-pointer content-center font-bold">Penalidades</summary>
+    <DisclosureSummary className="min-h-11 cursor-pointer font-bold"><span className="flex items-center gap-2"><AppIcon icon={ShieldAlert} className="text-red-700" />Penalidades</span></DisclosureSummary>
     {open && <div aria-busy={busy} className="space-y-4">
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {busy && <p role="status" className="text-sm">Carregando...</p>}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CircleCheck, ListPlus, LogOut } from "lucide-react";
+import { AppIcon, SuccessFeedback } from "@/components/ui/AppIcon";
 import { useConfirmation } from "@/components/ui/useConfirmation";
 import type { Profile } from "@/lib/auth/roles";
 import { setOwnRegistration, type RoundDetails } from "@/lib/rounds/repository";
@@ -62,7 +63,7 @@ export function OwnRegistration({ round, profile, onUpdated, compact = false }: 
       if (revisionMode) await acceptPenaltyRevision(round.roundId, proposal);
       else if (method) await acceptPenaltyAndJoin(round.roundId, method, proposal);
       setProposal(null); setAccepted(false); setChoice(null); setRevisionRequired(false);
-      await onUpdated(); setMessage(revisionMode ? "Cobrança atualizada ✓" : "Você entrou na lista ✓");
+      await onUpdated(); setMessage(revisionMode ? "Cobrança atualizada" : "Você entrou na lista");
     } catch {
       setAccepted(false);
       try {
@@ -84,7 +85,7 @@ export function OwnRegistration({ round, profile, onUpdated, compact = false }: 
       await onUpdated();
       setChoice(null);
       setPaymentOpen(false);
-      setMessage(join ? "Você entrou na lista ✓" : "Você saiu da lista");
+      setMessage(join ? "Você entrou na lista" : "Você saiu da lista");
     } catch {
       if (join) {
         try {
@@ -125,7 +126,7 @@ export function OwnRegistration({ round, profile, onUpdated, compact = false }: 
       <div className="grid grid-cols-2 gap-2"><button type="button" autoFocus disabled={busy} onClick={() => { setProposal(null); setAccepted(false); setChoice(null); setError(""); }} className="fk-secondary">Cancelar</button><button type="button" disabled={busy || !accepted || (!revisionMode && !method)} onClick={() => void acceptAndJoin()} className="fk-primary">{busy ? "Aguarde..." : "Aceitar e continuar"}</button></div>
     </dialog>}
     {!compact && <h3 className="text-xs font-bold text-zinc-500">Sua inscrição</h3>}
-    <p className="flex items-center gap-2 text-xs font-black text-neutral-950">{registration && <CheckCircle2 size={17} aria-hidden="true" />}{registration ? "VOCÊ ESTÁ NA LISTA" : "Você ainda não está na lista."}</p>
+    <p className="flex items-center gap-2 text-xs font-black text-neutral-950">{registration && <AppIcon icon={CircleCheck} size={16} className="text-emerald-700" />}{registration ? "VOCÊ ESTÁ NA LISTA" : "Você ainda não está na lista."}</p>
     {!registration && canChange && paymentOpen && <p className="text-sm text-zinc-600">Sua entrada na lista só será confirmada após selecionar uma forma de pagamento.</p>}
     {registration && <p className="text-sm text-zinc-700">{paymentMethodLabel(registration.paymentMethod)} · {registration.paymentStatus === "recebido" ? "Recebido" : "Pendente"}</p>}
     {!paymentsAvailable && <p role="status" className="text-sm text-zinc-600">Pagamentos temporariamente indisponíveis. Tente novamente mais tarde.</p>}
@@ -135,8 +136,8 @@ export function OwnRegistration({ round, profile, onUpdated, compact = false }: 
     {paymentOpen && method === "pix" && <PixCard />}
     {paymentOpen && canChange && registration && method !== registration.paymentMethod && method && <button disabled={busy} onClick={saveMethod} className="fk-primary w-full">{busy ? "SALVANDO..." : "SALVAR FORMA DE PAGAMENTO"}</button>}
     {paymentOpen && <button disabled={busy} onClick={() => { setPaymentOpen(false); setChoice(null); }} className="fk-secondary w-full">{registration ? "Fechar pagamento" : "Cancelar inscrição"}</button>}
-    {message && <p role="status" className="text-xs font-bold text-zinc-700">{message}</p>}
+    {message && (message === "Você saiu da lista" ? <p role="status" className="text-xs font-bold text-zinc-700">{message}</p> : <SuccessFeedback>{message}</SuccessFeedback>)}
     {error && !proposal && <p role="alert" className="text-sm font-bold text-red-700">{error}</p>}
-    {canChange ? registration ? <button disabled={busy} onClick={() => submit(false)} className="fk-secondary w-full">{busy ? "AGUARDE..." : "SAIR DA LISTA"}</button> : <button disabled={busy || (paymentOpen && !method) || !paymentsAvailable} onClick={() => paymentOpen ? submit(true) : startJoin()} className="fk-primary w-full">{busy ? "ENTRANDO..." : paymentOpen ? "CONFIRMAR INSCRIÇÃO" : "ENTRAR NA LISTA"}</button> : <p className="text-sm text-zinc-600">{round.status === "finalizado" ? "Racha finalizado. Inscrições preservadas." : "Lista fechada para inscrições e saídas."}</p>}
+    {canChange ? registration ? <button disabled={busy} onClick={() => submit(false)} className="fk-secondary w-full"><AppIcon icon={LogOut} size={16} />{busy ? "AGUARDE..." : "SAIR DA LISTA"}</button> : <button disabled={busy || (paymentOpen && !method) || !paymentsAvailable} onClick={() => paymentOpen ? submit(true) : startJoin()} className="fk-primary w-full"><AppIcon icon={ListPlus} size={16} />{busy ? "ENTRANDO..." : paymentOpen ? "CONFIRMAR INSCRIÇÃO" : "ENTRAR NA LISTA"}</button> : <p className="text-sm text-zinc-600">{round.status === "finalizado" ? "Racha finalizado. Inscrições preservadas." : "Lista fechada para inscrições e saídas."}</p>}
   </section>;
 }

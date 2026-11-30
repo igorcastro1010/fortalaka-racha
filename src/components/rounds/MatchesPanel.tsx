@@ -3,7 +3,8 @@
 import { logError } from "@/lib/logger";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createMatch, createNextMatch, getRoundMatches, saveMatch, type Match, type MatchesState } from "@/lib/matches/repository";
-import { Trophy } from "lucide-react";
+import { Activity as ActivityIcon, History, ListChecks, Trophy } from "lucide-react";
+import { DisclosureSummary } from "@/components/ui/AppIcon";
 import { EmptyState, LoadingCards } from "@/components/ui/ScreenState";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { PostRoundSummary } from "@/components/results/PostRoundSummary";
@@ -184,7 +185,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
 
   return <>
     {confirmationDialog}
-    {!historicalEdit && <ViewTabs label="Visão das partidas" value={activeView} onChange={next => { setView(next); onHistoryViewChange?.(next === "history"); }} items={[{ id: "live", label: "Ao vivo" }, { id: "history", label: "Histórico" }, { id: "summary", label: "Resumo" }]} />}
+    {!historicalEdit && <ViewTabs label="Visão das partidas" value={activeView} onChange={next => { setView(next); onHistoryViewChange?.(next === "history"); }} items={[{ id: "live", label: "Ao vivo", icon: ActivityIcon }, { id: "history", label: "Histórico", icon: History }, { id: "summary", label: "Resumo", icon: ListChecks }]} />}
     {historicalEdit ? <>
       <button className={button} onClick={() => { setHistoricalEdit(null); setHistoryDetailOpen(false); }}>Voltar às rodadas</button>
       <MatchesPanel key={historicalEdit.id} roundId={historicalEdit.id} roundDate={historicalEdit.date} organizer={organizer} roundStatus="finalizado" showRoundHistory={false} initialView="history" />
@@ -223,7 +224,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
     {!draft && activeView !== "history" && <button disabled={busy || loading} onClick={refreshMatches} className={`${button} order-4`}>ATUALIZAR PARTIDAS E FILA</button>}
 
     {activeView === "live" && canCreate && !currentMatch && !draft && !loading && state.times.length >= 2 && <details className="order-3 border-y border-zinc-200 py-2">
-      <summary className="min-h-11 cursor-pointer content-center text-center text-xs font-black">ESCOLHER CONFRONTO MANUALMENTE</summary>
+      <DisclosureSummary className="min-h-11 cursor-pointer content-center text-center text-xs font-black">ESCOLHER CONFRONTO MANUALMENTE</DisclosureSummary>
       <div className="mt-3 grid gap-2">
         {[{ label: "Time A", value: teamA, change: setTeamA }, { label: "Time B", value: teamB, change: setTeamB }].map(item => <label key={item.label} className="text-xs font-bold">{item.label}
           <select value={item.value} onChange={event => item.change(event.target.value)} disabled={busy} className="fk-field mt-1 h-11 w-full rounded-lg border border-zinc-200 bg-white px-2">
@@ -241,7 +242,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
     {currentStatus === "finalizado" && !loading && !error && !busy && !draft && <div hidden={activeView !== "summary"}><PostRoundSummary roundId={roundId} date={roundDate} matches={state.partidas} /></div>}
     {organizer && currentStatus === "finalizado" && activeView === "summary" && <button className={button} onClick={() => { setView("history"); setHistoryMatchesExpanded(true); onHistoryViewChange?.(true); }}>Editar resultados da rodada</button>}
 
-    {activeView === "history" && state.partidas.some(match => match.status !== "aberta") && <details open={historyMatchesExpanded} onToggle={event => setHistoryMatchesExpanded(event.currentTarget.open)} className="order-2 border-t border-zinc-200"><summary className="min-h-12 cursor-pointer content-center text-sm font-bold">Partidas da rodada atual</summary>{state.partidas.map((match, index) => match.status !== "aberta" && <article key={match.id} className="border-b border-zinc-200 py-4">
+    {activeView === "history" && state.partidas.some(match => match.status !== "aberta") && <details open={historyMatchesExpanded} onToggle={event => setHistoryMatchesExpanded(event.currentTarget.open)} className="order-2 border-t border-zinc-200"><DisclosureSummary className="min-h-12 cursor-pointer content-center text-sm font-bold">Partidas da rodada atual</DisclosureSummary>{state.partidas.map((match, index) => match.status !== "aberta" && <article key={match.id} className="border-b border-zinc-200 py-4">
       <p className="text-xs font-black uppercase text-zinc-600">Partida {index + 1}</p>
       <div className="mt-1 flex items-center justify-between gap-2 text-center">
         <p className="min-w-0 flex-1 break-words text-sm font-black">{match.timeA}</p>
@@ -252,7 +253,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
       {match.status === "finalizada" && <p className="mt-1 text-center text-xs font-semibold">{match.placarA === match.placarB ? "Empate" : `Vencedor: ${match.placarA > match.placarB ? match.timeA : match.timeB}`}</p>}
       {match.finalizadaAt && <p className="mt-1 text-center text-xs font-semibold text-zinc-600">Finalizada em {formatDateTime(match.finalizadaAt)}</p>}
       <details className="mt-2 text-xs">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold">Participantes e eventos</summary>
+        <DisclosureSummary className="min-h-11 cursor-pointer py-2 font-semibold">Participantes e eventos</DisclosureSummary>
         {match.jogadores.map(player => <div key={player.jogador_id} className="border-t border-zinc-100 py-2"><PlayerIdentity playerId={player.jogador_id} name={player.nome} avatarUrl={player.avatar_url} size="sm" className="font-semibold" /><p className="mt-1">{player.participou ? `${player.gols} gols / ${player.assistencias} assistencias` : "Nao participou"}</p></div>)}
       </details>
       {organizer && <button disabled={busy} onClick={() => editMatch(match)} className={`${button} mt-2 w-full`}>{match.status === "finalizada" ? "Editar resultado" : "Editar partida"}</button>}

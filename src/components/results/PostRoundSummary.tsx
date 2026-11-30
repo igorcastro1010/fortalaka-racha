@@ -9,6 +9,7 @@ import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { RoundShareCard } from "./RoundShareCard";
 import { VisualShareCard } from "./VisualShareCard";
 import { roundVisualCard } from "@/lib/results/visual-card";
+import { DisclosureSummary } from "@/components/ui/AppIcon";
 
 const singularUnits: Record<string, string> = { gols: "gol", assistências: "assistência", vitórias: "vitória" };
 const card = "fk-section border-b border-zinc-200 py-5";
@@ -56,13 +57,13 @@ export function PostRoundSummary({ roundId, date, matches, historical = false, p
     <ol className="mt-3 divide-y divide-zinc-100">{summary.matches.map((match, index) => <li key={match.id} className="py-3">
       <p className="mb-2 text-xs font-bold uppercase text-zinc-600">Partida {index + 1} · finalizada</p>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-center text-sm font-bold"><span className="break-words">{match.timeA}</span><strong className="px-2 py-2 text-lg font-black tabular-nums">{match.placarA} × {match.placarB}</strong><span className="break-words">{match.timeB}</span></div>
-      {historical && <details className="mt-2"><summary className="min-h-11 cursor-pointer content-center text-xs font-bold">Participantes e eventos</summary><ul>{match.jogadores.filter(player => player.participou).map(player => <li key={player.jogador_id} className="border-t border-zinc-100 py-2"><PlayerIdentity playerId={player.jogador_id} name={player.nome} avatarUrl={player.avatar_url} size="sm" /><p className="mt-1 text-xs text-zinc-600">{player.gols} {player.gols === 1 ? "gol" : "gols"} · {player.assistencias} {player.assistencias === 1 ? "assistência" : "assistências"}</p></li>)}</ul></details>}
+      {historical && <details className="mt-2"><DisclosureSummary className="min-h-11 cursor-pointer content-center text-xs font-bold">Participantes e eventos</DisclosureSummary><ul>{match.jogadores.filter(player => player.participou).map(player => <li key={player.jogador_id} className="border-t border-zinc-100 py-2"><PlayerIdentity playerId={player.jogador_id} name={player.nome} avatarUrl={player.avatar_url} size="sm" /><p className="mt-1 text-xs text-zinc-600">{player.gols} {player.gols === 1 ? "gol" : "gols"} · {player.assistencias} {player.assistencias === 1 ? "assistência" : "assistências"}</p></li>)}</ul></details>}
     </li>)}</ol>
   </section>;
 
   return <section aria-label="Resumo pós-racha" className="space-y-1">
     {!historical && <header className="border-l-4 border-red-600 bg-neutral-950 p-5 text-white">
-      <div className="flex items-center gap-2 text-red-400"><Trophy size={17} aria-hidden="true" /><h3 className="text-xs font-black uppercase">Resumo do racha</h3></div>
+      <div className="flex items-center gap-2 text-red-400"><Trophy size={16} aria-hidden="true" /><h3 className="text-xs font-black uppercase">Resumo do racha</h3></div>
       <p className="mt-3 text-xl font-black">RACHA FORTALAKA</p>
       {formattedDate && <p className="mt-1 text-xs font-bold text-zinc-300">{formattedDate}</p>}
       <p className="mt-3 text-xs font-black uppercase text-red-400">Racha finalizado</p>
@@ -88,7 +89,7 @@ export function PostRoundSummary({ roundId, date, matches, historical = false, p
     </>}
     {children}
     {(participants?.length || hasParticipants) ? <details className={card}>
-      <summary className="min-h-11 cursor-pointer content-center text-xs font-black">VER PARTICIPANTES · {participants?.length ?? summary.participantCount}</summary>
+      <DisclosureSummary className="min-h-11 cursor-pointer content-center text-xs font-black">VER PARTICIPANTES · {participants?.length ?? summary.participantCount}</DisclosureSummary>
       <ul className="mt-2 divide-y divide-zinc-100">{(participants ?? summary.players).map(player => <li key={player.id} className="flex items-center gap-3 py-2"><PlayerIdentity playerId={"registeredId" in player ? player.registeredId : player.id} name={player.name} avatarUrl={player.avatarUrl} size="sm" className="text-sm font-bold" /></li>)}</ul>
     </details> : null}
     <RoundShareCard roundId={roundId} source={source} summary={summary} compact />

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowLeft, GitCompareArrows } from "lucide-react";
+import { AppIcon } from "@/components/ui/AppIcon";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { getPlayerStatistics, type PlayerStatistics } from "@/lib/matches/repository";
 import { readPlayerRatings } from "@/lib/ratings/repository";
@@ -53,7 +55,7 @@ export function PlayerComparison({ initialA = "", initialB = "", viewerId, organ
     label: `${label} /10`, a: current?.values[0]?.[key] ?? null, b: current?.values[1]?.[key] ?? null,
   }))];
   return <section aria-label="Comparar jogadores" className="space-y-4">
-    <header><Link href="/?tab=results" className="inline-flex min-h-11 items-center text-sm font-bold text-red-700">← Voltar ao app</Link><h1 className="text-3xl font-black tracking-tight">Comparar jogadores</h1><p className="mt-2 text-sm text-zinc-600">Dois estilos em campo. Estatísticas e médias públicas.</p></header>
+    <header><Link href="/?tab=results" className="fk-press inline-flex min-h-11 items-center gap-2 text-sm font-bold text-red-700"><AppIcon icon={ArrowLeft} size={16} />Voltar ao app</Link><h1 className="flex items-center gap-3 text-3xl font-black tracking-tight"><span className="fk-heading-icon"><AppIcon icon={GitCompareArrows} size={24} /></span>Comparar jogadores</h1><p className="mt-2 text-sm text-zinc-600">Dois estilos em campo. Estatísticas e médias públicas.</p></header>
     {loading && <p role="status">Carregando jogadores...</p>}
     {error && <div role="alert"><p>{error}</p><button onClick={() => setAttempt(n => n + 1)} className="min-h-11 font-bold underline">Tentar novamente</button></div>}
     {!loading && !error && !players.length && <p>A comparação ficará disponível quando houver jogadores nas estatísticas.</p>}

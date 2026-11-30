@@ -1,4 +1,5 @@
 import { RefreshCw, Shuffle } from "lucide-react";
+import { AppIcon } from "@/components/ui/AppIcon";
 
 export function TeamDrawControls({
   hasDraw,
@@ -7,6 +8,7 @@ export function TeamDrawControls({
   finalized,
   adjustMode,
   isSaving,
+  isDrawing,
   onDraw,
   onToggleAdjust,
   onConfirm,
@@ -18,6 +20,7 @@ export function TeamDrawControls({
   finalized: boolean;
   adjustMode: boolean;
   isSaving: boolean;
+  isDrawing: boolean;
   onDraw: () => void;
   onToggleAdjust: () => void;
   onConfirm: () => void;
@@ -31,7 +34,7 @@ export function TeamDrawControls({
         disabled={(!listClosed && !confirmed) || finalized || !canDraw || isSaving}
         className="flex h-12 items-center justify-center gap-2 rounded-lg bg-red-600 text-sm font-black uppercase tracking-normal text-white shadow-md shadow-red-600/20 transition hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {hasDraw ? <RefreshCw size={18} /> : <Shuffle size={18} />}
+        <AppIcon icon={hasDraw ? RefreshCw : Shuffle} motion={isDrawing ? hasDraw ? "refresh" : "shuffle" : undefined} />
         {hasDraw ? "Sortear novamente" : "Sortear times"}
       </button>
       <div className="grid grid-cols-2 gap-2">

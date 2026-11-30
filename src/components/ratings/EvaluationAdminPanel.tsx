@@ -2,6 +2,7 @@
 
 import { logError } from "@/lib/logger";
 import { Star } from "lucide-react";
+import { AppIcon, DisclosureSummary, SuccessFeedback } from "@/components/ui/AppIcon";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { type EvaluationPending } from "@/lib/ratings/repository";
 import { EmptyState, LoadingCards } from "@/components/ui/ScreenState";
@@ -93,7 +94,7 @@ export function EvaluationAdminPanel({ roundId, organizer, roundStatus, onOpenEv
   return <section className="fk-panel min-w-0 space-y-4">
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h3 className="text-xl font-black">Progresso da rodada</h3>
+        <h3 className="flex items-center gap-2 text-xl font-black"><AppIcon icon={Star} className="text-red-700" />Progresso da rodada</h3>
       </div>
       <span className={`shrink-0 px-2 py-1 text-xs font-bold uppercase ${open ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-600"}`}>{open === undefined ? "Carregando" : open ? "ABERTA" : "FECHADA"}</span>
     </div>
@@ -107,13 +108,13 @@ export function EvaluationAdminPanel({ roundId, organizer, roundStatus, onOpenEv
       </li>)}</ul>}
     </details>}
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
-    {message && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-bold text-emerald-700">{message}</p>}
+    {message && <SuccessFeedback>{message}</SuccessFeedback>}
     {organizer && roundStatus !== "finalizado" && <EmptyState icon={Star} title="As avaliações ainda não estão abertas." description="Finalize pelo menos uma partida e encerre a rodada antes de abrir avaliações." />}
     {!organizer && open === false && <p className="text-sm font-bold text-zinc-600">Avaliações fechadas</p>}
     {!organizer && open === false && completed > 0 && <button onClick={() => onOpenEvaluate(roundId)} disabled={Boolean(error)} className="fk-secondary min-h-12 w-full rounded-lg border border-zinc-300 px-3 text-sm font-black disabled:opacity-50">VER MINHAS AVALIAÇÕES</button>}
     {!organizer && open && <button onClick={() => onOpenEvaluate(roundId)} disabled={Boolean(error)} className="fk-primary min-h-12 w-full rounded-lg bg-red-700 px-3 text-sm font-black text-white hover:bg-red-800 disabled:opacity-50">AVALIAR MEU TIME</button>}
     {organizer && <details className="border-t border-zinc-200 pt-2">
-      <summary className="min-h-12 cursor-pointer content-center text-sm font-bold focus-visible:outline-2 focus-visible:outline-red-600">Gerenciar avaliações</summary>
+      <DisclosureSummary className="min-h-12 cursor-pointer content-center text-sm font-bold focus-visible:outline-2 focus-visible:outline-red-600">Gerenciar avaliações</DisclosureSummary>
       <div className="grid grid-cols-2 gap-2 pt-2">
         <button disabled={busy || !progress || progress.abertas || roundStatus !== "finalizado"} onClick={() => setConfirmation(true)} className="fk-primary min-h-12 rounded-lg bg-red-700 px-3 text-xs font-black uppercase text-white disabled:opacity-50">{busy && !open ? "Abrindo..." : "ABRIR AVALIAÇÕES"}</button>
         <button disabled={busy || !progress?.abertas} onClick={() => setConfirmation(false)} className="fk-secondary min-h-12 rounded-lg border border-zinc-300 px-3 text-xs font-black uppercase disabled:opacity-50">{busy && open ? "Fechando..." : "FECHAR AVALIAÇÕES"}</button>

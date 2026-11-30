@@ -44,7 +44,7 @@ export function ProfilePhoto({ profile }: { profile: Profile }) {
     <label className={`fk-secondary relative mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-zinc-300 text-sm font-bold text-zinc-800 hover:bg-zinc-50 focus-within:ring-2 focus-within:ring-red-700 focus-within:ring-offset-2 ${busy ? "cursor-wait opacity-60" : "cursor-pointer"}`}>
       <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} className="sr-only"
         onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) { setFileName(file.name); void upload(file); } }} />
-      <Camera size={18} aria-hidden="true" /><span>ALTERAR FOTO</span>
+      <Camera size={16} aria-hidden="true" /><span>ALTERAR FOTO</span>
     </label>
     {fileName && <p className="mt-2 break-words text-center text-xs text-zinc-700" aria-live="polite">{fileName}</p>}
     <p className="mt-2.5 text-center text-xs text-zinc-600">PNG, JPEG ou WebP, até 2 MB.</p>

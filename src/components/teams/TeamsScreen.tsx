@@ -1,7 +1,8 @@
 "use client";
 
 import { logError } from "@/lib/logger";
-import { Users } from "lucide-react";
+import { SlidersHorizontal, Users } from "lucide-react";
+import { AppIcon, ScreenTitle, SuccessFeedback } from "@/components/ui/AppIcon";
 import { useEffect, useState } from "react";
 import { EmptyState, LoadingCards } from "@/components/ui/ScreenState";
 import { ViewTabs } from "@/components/ui/ViewTabs";
@@ -28,6 +29,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
   const [adjustMode, setAdjustMode] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDrawing, setIsDrawing] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const { confirm, confirmationDialog } = useConfirmation();
@@ -119,6 +121,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
     }
 
     setIsSaving(true);
+    setIsDrawing(true);
 
     try {
       const fresh = await checkRoundTeamsState(roundState, 'A rodada mudou. Atualize antes de sortear.');
@@ -133,6 +136,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
       setError("Não foi possível salvar o sorteio. Tente novamente.");
     } finally {
       setIsSaving(false);
+      setIsDrawing(false);
     }
   }
 
@@ -216,13 +220,13 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
     <section className="flex flex-col gap-3">
       {confirmationDialog}
       <div>
-        <h2 className="text-[29px] font-black leading-tight">Times</h2>
+        <ScreenTitle icon={Users}>Times</ScreenTitle>
         <p className="mt-0.5 text-xs font-black uppercase tracking-normal text-zinc-500">
           Sorteio da rodada
         </p>
       </div>
 
-      {organizer && <ViewTabs label="Áreas dos times" value={view} onChange={setView} items={[{ id: "times", label: "Times" }, { id: "ajustes", label: "Ajustes" }]} />}
+      {organizer && <ViewTabs label="Áreas dos times" value={view} onChange={setView} items={[{ id: "times", label: "Times", icon: Users }, { id: "ajustes", label: "Ajustes", icon: SlidersHorizontal }]} />}
 
       {roundState ? <>
       <RoundStatusBadge status={roundStatus} />
@@ -230,7 +234,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
       <Card className="order-[5] flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-50 text-red-600">
-            <Users size={19} />
+            <AppIcon icon={Users} />
           </div>
           <div>
             <p className="text-xl font-black tracking-normal text-neutral-950">{confirmedPlayersCount} participantes</p>
@@ -249,6 +253,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
           adjustMode={adjustMode}
           isSaving={isSaving}
           onDraw={handleDrawTeams}
+          isDrawing={isDrawing}
           onToggleAdjust={() => {
             setAdjustMode((current) => !current);
             setSelectedPlayerId(null);
@@ -263,7 +268,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
         try { await reloadPersistedTeams(); } catch { setError("Não foi possível carregar os times desta rodada."); }
         finally { setIsLoading(false); }
       }}>Tentar novamente</button></> : null}
-      {message ? <Feedback tone="success" text={message} /> : null}
+      {message && <SuccessFeedback>{message}</SuccessFeedback>}
       {listClosed && !hasPlayersToDraw ? <Feedback tone="neutral" text="Nenhum participante disponível para sorteio." /> : null}
       {adjustMode && view === "ajustes" ? <Feedback tone="neutral" text="Toque em um jogador e depois em outro jogador de outro time para trocar." /> : null}
 
@@ -308,7 +313,7 @@ function Feedback({ text, tone }: { text: string; tone: "error" | "success" | "n
     neutral: "bg-zinc-50 text-zinc-700 ring-zinc-100",
   }[tone];
 
-  return <p role={tone === "error" ? "alert" : tone === "success" ? "status" : undefined} className={`rounded-lg p-3 text-sm font-semibold ring-1 ${toneClass}`}>{text}</p>;
+  return <p role={tone === "error" ? "alert" : undefined} className={`rounded-lg p-3 text-sm font-semibold ring-1 ${toneClass}`}>{text}</p>;
 }
 
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {

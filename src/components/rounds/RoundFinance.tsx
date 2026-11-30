@@ -1,6 +1,7 @@
 "use client";
 
-import { Save } from "lucide-react";
+import { Save, Wallet } from "lucide-react";
+import { AppIcon, SuccessFeedback } from "@/components/ui/AppIcon";
 import { useEffect, useRef, useState } from "react";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { getRoundPenaltyCharges, PaymentConflictError, updatePayment, type PenaltyCharge } from "@/lib/payments/repository";
@@ -29,7 +30,7 @@ export function RoundFinance({ roundId, participants, onUpdated }: { roundId: st
   const withoutAmount = participants.filter(p => p.status === 'confirmado' && p.paymentStatus !== 'recebido' && p.paymentAmount == null && !charges?.[p.id]).length;
   const visible = participants;
   return <section aria-label="Financeiro da rodada" className="fk-section space-y-4">
-    <h3 className="text-lg font-black">Financeiro da rodada</h3>
+    <h3 className="flex items-center gap-2 text-lg font-black"><AppIcon icon={Wallet} className="text-red-700" />Financeiro da rodada</h3>
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
       <div><dt className="text-sm text-zinc-600">Recebidos</dt><dd className="text-xl font-black tabular-nums">{summary.received}</dd></div>
       <div><dt className="text-sm text-zinc-600">Pendentes</dt><dd className="text-xl font-black tabular-nums">{summary.pending}</dd></div>
@@ -93,7 +94,7 @@ function PaymentFields({ participant, charge, chargesReady, onUpdated }: { parti
       {charge?.conflito && <p role="alert" className="text-sm text-red-700">Esta cobrança precisa ser revisada: as penalidades ou o recebimento mudaram.</p>}
       <label className="block text-sm font-bold">Status financeiro<select className="fk-field mt-1" value={status} disabled={busy} onChange={event => setStatus(event.target.value as PaymentStatus)}><option value="pendente">Pendente</option><option value="recebido">Recebido</option></select></label>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {message && <p role="status" className="text-sm font-bold">{message}</p>}
+      {message && <SuccessFeedback>{message}</SuccessFeedback>}
       {changedExternally && !busy && <p role="alert" className="text-sm text-red-700">Este pagamento mudou. Feche e reabra os detalhes para conferir os dados antes de salvar.</p>}
       <button className="fk-primary w-full" disabled={busy || changedExternally || !chargesReady || charge?.conflito}><Save size={18} aria-hidden="true" />{busy ? "Salvando..." : "Salvar pagamento"}</button>
     </form>;
