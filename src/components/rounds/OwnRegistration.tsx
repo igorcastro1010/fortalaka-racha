@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { useConfirmation } from "@/components/ui/useConfirmation";
 import type { Profile } from "@/lib/auth/roles";
@@ -8,6 +8,8 @@ import { setOwnRegistration, type RoundDetails } from "@/lib/rounds/repository";
 import { changePaymentMethod } from "@/lib/payments/repository";
 import { paymentMethodLabel, type PaymentMethod } from "@/lib/payments/summary";
 import { PaymentChoice, PixCard } from "./PaymentChoice";
+import { acceptPenaltyAndJoin, getPenaltyProposal, type PenaltyProposal } from "@/lib/rounds/penalties";
+import { penaltyRpc } from "@/lib/rounds/penalties";
 
 export function OwnRegistration({ round, profile, onUpdated, compact = false }: { round: RoundDetails; profile: Profile; onUpdated: () => void | Promise<void>; compact?: boolean }) {
   const registration = round.participants.find(player => player.jogadorId === profile.id && player.status === "confirmado");
@@ -17,10 +19,56 @@ export function OwnRegistration({ round, profile, onUpdated, compact = false }: 
   const [message, setMessage] = useState("");
   const [choice, setChoice] = useState<PaymentMethod | null>(null);
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [proposal, setProposal] = useState<PenaltyProposal | null>(null);
+  const [accepted, setAccepted] = useState(false);
+  const [revisionRequired, setRevisionRequired] = useState(false);
+  const penaltyDialog = useRef<HTMLDialogElement>(null);
   const paymentsAvailable = round.paymentsAvailable !== false;
   const method = (round.status === "aberto" ? choice : null) ?? registration?.paymentMethod ?? null;
   const canChange = round.status === "aberto" && profile.active;
   const { confirm, confirmationDialog } = useConfirmation();
+  useEffect(() => {
+    if (!registration || round.status !== "aberto") return;
+    let active = true;
+    void Promise.resolve(penaltyRpc("precisa_reaceitar_penalidades", { p_racha: round.roundId })).then(({data,error}) => {
+      if (active && !error) setRevisionRequired(data === true);
+    }).catch(() => { if (active) setError("Não foi possível verificar a cobrança atualizada."); });
+    return () => { active = false; };
+  }, [round, registration]);
+  useEffect(() => {
+    const dialog = penaltyDialog.current;
+    if (proposal && dialog && !dialog.open) dialog.showModal();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, [proposal]);
+
+  async function startJoin() {
+    if (submitting.current || !canChange) return;
+    submitting.current = true; setBusy(true); setError("");
+    try {
+      const current = await getPenaltyProposal(round.roundId);
+      if (current.penalidades.length || revisionRequired) { setAccepted(false); setProposal(current); }
+      else setPaymentOpen(true);
+    } catch { setError("Não foi possível consultar as penalidades. Tente novamente."); }
+    finally { submitting.current = false; setBusy(false); }
+  }
+
+  async function acceptAndJoin() {
+    if (!proposal || !accepted || !method || submitting.current) return;
+    submitting.current = true; setBusy(true); setError("");
+    try {
+      await acceptPenaltyAndJoin(round.roundId, method, proposal);
+      setProposal(null); setAccepted(false); setChoice(null); setRevisionRequired(false);
+      await onUpdated(); setMessage("Você entrou na lista ✓");
+    } catch {
+      setAccepted(false);
+      try {
+        const latest = await getPenaltyProposal(round.roundId);
+        if (latest.penalidades.length || revisionRequired) setProposal(latest);
+        else { setProposal(null); setPaymentOpen(true); }
+        setError("Não foi possível confirmar. Confira os valores atualizados e tente novamente.");
+      } catch { setError("Não foi possível atualizar a proposta. Cancele e tente novamente."); }
+    } finally { submitting.current = false; setBusy(false); }
+  }
 
   async function submit(join: boolean) {
     if (!canChange || submitting.current) return;
@@ -34,6 +82,12 @@ export function OwnRegistration({ round, profile, onUpdated, compact = false }: 
       setPaymentOpen(false);
       setMessage(join ? "Você entrou na lista ✓" : "Você saiu da lista");
     } catch {
+      if (join) {
+        try {
+          const latest = await getPenaltyProposal(round.roundId);
+          if (latest.penalidades.length) { setPaymentOpen(false); setAccepted(false); setProposal(latest); }
+        } catch { /* O erro de inscrição permanece visível. */ }
+      }
       setError(join ? "Não foi possível entrar na lista. Tente novamente." : "Não foi possível sair da lista. Tente novamente.");
     } finally { submitting.current = false; setBusy(false); }
   }
@@ -54,18 +108,31 @@ export function OwnRegistration({ round, profile, onUpdated, compact = false }: 
 
   return <section aria-busy={busy} className={compact ? "space-y-3 border-t border-zinc-200 pt-4" : "fk-section space-y-3"}>
     {confirmationDialog}
+    {proposal && <dialog ref={penaltyDialog} aria-labelledby="penalty-title" onCancel={event => { event.preventDefault(); if (!busy) { setProposal(null); setAccepted(false); setChoice(null); } }} className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-lg border border-zinc-200 bg-white p-5 text-zinc-950 backdrop:bg-black/40">
+      <h3 id="penalty-title" className="text-lg font-black">Aviso de penalidade</h3>
+      <p className="mt-3 text-sm text-zinc-700">{proposal.penalidades.length ? "Devido à sua ausência em rachas anteriores, você possui penalidades pendentes. Para participar deste racha, será necessário aceitar o valor adicional informado abaixo." : "Sua cobrança foi alterada. Confira e aceite o valor atualizado para participar."}</p>
+      <p className="mt-3 text-sm font-bold">{proposal.penalidades.length} {proposal.penalidades.length === 1 ? "penalidade" : "penalidades"}</p>
+      <ul className="mt-1 text-sm text-zinc-700">{proposal.detalhes.map(item => <li key={item.id}>Falta: {item.data ? item.data.slice(0, 10).split("-").reverse().join("/") : "Data indisponível"}</li>)}</ul>
+      <dl className="my-4 space-y-2 rounded-lg bg-red-50 p-3 text-sm"><div className="flex justify-between gap-3"><dt>Valor do racha</dt><dd>{(proposal.valor_racha_centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd></div><div className="flex justify-between gap-3 font-bold text-red-700"><dt>Penalidades</dt><dd>{(proposal.penalidade_centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd></div><div className="flex justify-between gap-3 border-t border-red-200 pt-2 text-base font-black"><dt>Total a pagar</dt><dd>{(proposal.total_centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd></div></dl>
+      <PaymentChoice value={method} onChange={setChoice} disabled={busy} />
+      {method === "pix" && <div className="mt-3"><PixCard totalCentavos={proposal.total_centavos} /></div>}
+      <label className="my-4 flex items-start gap-2 text-sm font-bold"><input type="checkbox" checked={accepted} disabled={busy} onChange={event => setAccepted(event.target.checked)} className="mt-1 accent-red-700" />{proposal.penalidades.length ? "Estou ciente da penalidade e aceito pagar o valor total para participar deste racha." : "Estou ciente do valor atualizado e aceito pagar o total para participar deste racha."}</label>
+      {error && <p role="alert" className="mb-3 text-sm font-bold text-red-700">{error}</p>}
+      <div className="grid grid-cols-2 gap-2"><button type="button" autoFocus disabled={busy} onClick={() => { setProposal(null); setAccepted(false); setChoice(null); setError(""); }} className="fk-secondary">Cancelar</button><button type="button" disabled={busy || !accepted || !method} onClick={() => void acceptAndJoin()} className="fk-primary">{busy ? "Aguarde..." : "Aceitar e continuar"}</button></div>
+    </dialog>}
     {!compact && <h3 className="text-xs font-bold text-zinc-500">Sua inscrição</h3>}
     <p className="flex items-center gap-2 text-xs font-black text-neutral-950">{registration && <CheckCircle2 size={17} aria-hidden="true" />}{registration ? "VOCÊ ESTÁ NA LISTA" : "Você ainda não está na lista."}</p>
     {!registration && canChange && paymentOpen && <p className="text-sm text-zinc-600">Sua entrada na lista só será confirmada após selecionar uma forma de pagamento.</p>}
     {registration && <p className="text-sm text-zinc-700">{paymentMethodLabel(registration.paymentMethod)} · {registration.paymentStatus === "recebido" ? "Recebido" : "Pendente"}</p>}
     {!paymentsAvailable && <p role="status" className="text-sm text-zinc-600">Pagamentos temporariamente indisponíveis. Tente novamente mais tarde.</p>}
-    {registration && paymentsAvailable && !paymentOpen && (canChange || method === "pix") && <button onClick={() => setPaymentOpen(true)} className="min-h-11 text-sm font-semibold underline">{canChange ? "Ver ou alterar pagamento" : "Ver dados PIX"}</button>}
+    {registration && revisionRequired && <div className="space-y-2"><p role="status" className="text-sm font-bold text-red-700">Sua cobrança mudou. Confira e aceite os valores atualizados.</p><button disabled={busy || !canChange} onClick={() => void startJoin()} className="fk-secondary w-full">Revisar cobrança</button></div>}
+    {registration && !revisionRequired && paymentsAvailable && !paymentOpen && (canChange || method === "pix") && <button onClick={() => setPaymentOpen(true)} className="min-h-11 text-sm font-semibold underline">{canChange ? "Ver ou alterar pagamento" : "Ver dados PIX"}</button>}
     {paymentOpen && canChange && paymentsAvailable && <PaymentChoice value={method} onChange={setChoice} disabled={busy} />}
     {paymentOpen && method === "pix" && <PixCard />}
     {paymentOpen && canChange && registration && method !== registration.paymentMethod && method && <button disabled={busy} onClick={saveMethod} className="fk-primary w-full">{busy ? "SALVANDO..." : "SALVAR FORMA DE PAGAMENTO"}</button>}
     {paymentOpen && <button disabled={busy} onClick={() => { setPaymentOpen(false); setChoice(null); }} className="fk-secondary w-full">{registration ? "Fechar pagamento" : "Cancelar inscrição"}</button>}
     {message && <p role="status" className="text-xs font-bold text-zinc-700">{message}</p>}
-    {error && <p role="alert" className="text-sm font-bold text-red-700">{error}</p>}
-    {canChange ? registration ? <button disabled={busy} onClick={() => submit(false)} className="fk-secondary w-full">{busy ? "AGUARDE..." : "SAIR DA LISTA"}</button> : <button disabled={busy || (paymentOpen && !method) || !paymentsAvailable} onClick={() => paymentOpen ? submit(true) : setPaymentOpen(true)} className="fk-primary w-full">{busy ? "ENTRANDO..." : paymentOpen ? "CONFIRMAR INSCRIÇÃO" : "ENTRAR NA LISTA"}</button> : <p className="text-sm text-zinc-600">{round.status === "finalizado" ? "Racha finalizado. Inscrições preservadas." : "Lista fechada para inscrições e saídas."}</p>}
+    {error && !proposal && <p role="alert" className="text-sm font-bold text-red-700">{error}</p>}
+    {canChange ? registration ? <button disabled={busy} onClick={() => submit(false)} className="fk-secondary w-full">{busy ? "AGUARDE..." : "SAIR DA LISTA"}</button> : <button disabled={busy || (paymentOpen && !method) || !paymentsAvailable} onClick={() => paymentOpen ? submit(true) : startJoin()} className="fk-primary w-full">{busy ? "ENTRANDO..." : paymentOpen ? "CONFIRMAR INSCRIÇÃO" : "ENTRAR NA LISTA"}</button> : <p className="text-sm text-zinc-600">{round.status === "finalizado" ? "Racha finalizado. Inscrições preservadas." : "Lista fechada para inscrições e saídas."}</p>}
   </section>;
 }

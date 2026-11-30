@@ -52,6 +52,16 @@ try {
   assert.equal(await pix.count(),0);assert.equal(await page.getByRole('radio').count(),0);
   await mobile('pagamento-registrado');
   await nav('Racha'); await page.getByRole('tab', { name: 'Gestão', exact: true }).click();
+  const penaltySection = page.locator('section').filter({ has: page.getByText('Penalidades', { exact: true }) }).first();
+  await penaltySection.getByText('Penalidades', { exact: true }).click();
+  await penaltySection.getByLabel('Penalidade padrão (R$)').waitFor();
+  await penaltySection.getByLabel('Penalidade padrão (R$)').fill('4,00');
+  await penaltySection.getByLabel('Motivo da alteração').fill('Ajuste de teste');
+  await penaltySection.getByRole('button', { name: 'Salvar valor padrão' }).click();
+  await penaltySection.getByText('Histórico do valor padrão').click();
+  await penaltySection.getByText(/Ajuste de teste/).waitFor();
+  await mobile('penalidades-administracao');
+  await penaltySection.getByText('Penalidades', { exact: true }).click();
   const finance = page.getByRole('region', { name: 'Financeiro da rodada' });
   try { await finance.waitFor(); } catch (error) { console.error(JSON.stringify({ screen: await page.locator('body').innerText(), errors, logs, recent: calls.slice(-12).map(c => c.name ?? c.table) })); throw error; }
   assert((await finance.locator('dt').filter({ hasText: /^Total arrecadado$/ }).locator('..').textContent()).includes('0,00'));
@@ -97,6 +107,7 @@ try {
   await page.goto('http://127.0.0.1:3011/?role=jogador');
   await page.getByRole('button', { name: 'SAIR DA LISTA', exact: true }).waitFor();
   await nav('Racha'); assert.equal(await page.getByRole('tab', { name: 'Gestão', exact: true }).count(), 0); assert.equal(await finance.count(), 0);
+  assert.equal(await page.getByText('Penalidades', { exact: true }).count(), 0, 'Painel administrativo não aparece para jogador');
   const rosterBefore = (await api({ role: 'jogador', kind: 'table', table: 'racha_participantes', op: 'select', orders: [['created_at', { ascending: true }], ['id', { ascending: true }]] })).data.map(p => p.id);
   await page.getByRole('button',{name:'Ver ou alterar pagamento',exact:true}).click();
   await page.getByRole('radio', { name: 'Dinheiro', exact: true }).check();

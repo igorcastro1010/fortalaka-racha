@@ -24,14 +24,30 @@ await build({entryPoints:[entry],outfile:bundle,bundle:true,platform:'browser',j
   builder.onLoad({filter:/.*/,namespace:'test'},()=>({contents:"export function createClient(){return {rpc:(name,args)=>fetch('/registration'+location.search,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args})}).then(response=>response.json())};}"}));
 }}]});
 const css = readBuiltCss();
-const participants=new Map();let requests=0;let roundStatus='aberto';
+const participants=new Map();let requests=0;let roundStatus='aberto';let penaltyCount=0;let staleOnce=false;let revision=false;
 const technical='there is no unique or exclusion constraint matching the ON CONFLICT specification';
 const server=createServer(async(request,response)=>{
   const url=new URL(request.url,'http://localhost');
   if(url.pathname==='/state'){response.setHeader('Content-Type','application/json');response.end(JSON.stringify({roundId:'round',status:roundStatus,participants:[...participants.values()]}));return;}
   if(url.pathname==='/registration'){
-    requests++;const chunks=[];for await(const chunk of request)chunks.push(chunk);
-    const {name,args}=JSON.parse(Buffer.concat(chunks).toString());assert.equal(name,'inscricao_rodada');assert.equal(args.p_tipo,'linha');
+    const chunks=[];for await(const chunk of request)chunks.push(chunk);
+    const {name,args}=JSON.parse(Buffer.concat(chunks).toString());
+    if(name==='precisa_reaceitar_penalidades'){response.setHeader('Content-Type','application/json');response.end(JSON.stringify({data:revision,error:null}));return;}
+    if(name==='consultar_penalidades_inscricao'){
+      response.setHeader('Content-Type','application/json');
+      if(url.searchParams.has('failConsult')){response.end(JSON.stringify({data:null,error:{message:'offline'}}));return;}
+      const ids=Array.from({length:penaltyCount},(_,i)=>`penalty-${i}`);
+      response.end(JSON.stringify({data:{penalidades:ids,detalhes:ids.map(id=>({id,data:'2026-11-01'})),valor_racha_centavos:1500,penalidade_centavos:300*penaltyCount,total_centavos:1500+300*penaltyCount},error:null}));return;
+    }
+    requests++;
+    if(name==='aceitar_penalidades_e_inscrever'){
+      response.setHeader('Content-Type','application/json');
+      if(staleOnce){staleOnce=false;penaltyCount=2;response.end(JSON.stringify({error:{message:'alterado'}}));return;}
+      assert.equal(args.p_aceito,true);assert.equal(args.p_total_centavos,1500+300*penaltyCount);
+      revision=false;participants.set('player',{id:'player',jogadorId:'player',name:'Jogador teste',status:'confirmado',type:'linha',paymentMethod:args.p_forma_pagamento,paymentStatus:'pendente'});
+      response.end(JSON.stringify({error:null}));return;
+    }
+    assert.equal(name,'inscricao_rodada');assert.equal(args.p_tipo,'linha');
     await new Promise(done=>setTimeout(done,200));response.setHeader('Content-Type','application/json');
     if(url.searchParams.has('fail')){response.statusCode=400;response.end(JSON.stringify({error:{code:'42P10',message:technical}}));return;}
     const actor=url.searchParams.get('actor')||'player';
@@ -49,6 +65,26 @@ try {
   page.setDefaultTimeout(5000);
   await page.addInitScript(() => { window.confirm = () => false; });
   const base=`http://127.0.0.1:${server.address().port}`;
+  await page.goto(base+'/?failConsult=1');await page.getByRole('button',{name:'ENTRAR NA LISTA',exact:true}).click();
+  await page.getByText('Não foi possível consultar as penalidades. Tente novamente.').waitFor();assert.equal(participants.size,0);
+  penaltyCount=1;await page.goto(base);await page.getByRole('button',{name:'ENTRAR NA LISTA',exact:true}).click();
+  const penalty=page.getByRole('dialog',{name:'Aviso de penalidade'});await penalty.waitFor();
+  for(const width of [360,390,430]) { await page.setViewportSize({width,height:844}); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false); }
+  await page.screenshot({path:join(output,'penalidades.png'),fullPage:true});
+  assert((await penalty.textContent()).includes('01/11/2026'));assert((await penalty.textContent()).includes('18,00'));
+  assert(await penalty.getByRole('button',{name:'Aceitar e continuar'}).isDisabled());
+  await page.keyboard.press('Escape');await penalty.waitFor({state:'hidden'});assert.equal(participants.size,0);
+  await page.getByRole('button',{name:'ENTRAR NA LISTA',exact:true}).click();
+  await penalty.getByRole('button',{name:'Cancelar'}).click();assert.equal(participants.size,0);
+  await page.getByRole('button',{name:'ENTRAR NA LISTA',exact:true}).click();await penalty.getByRole('radio',{name:'Dinheiro'}).check();await penalty.getByRole('checkbox').check();
+  staleOnce=true;await penalty.getByRole('button',{name:'Aceitar e continuar'}).click();
+  await penalty.getByRole('alert').waitFor();assert((await penalty.textContent()).includes('21,00'));assert.equal(await penalty.getByRole('checkbox').isChecked(),false);
+  await penalty.getByRole('checkbox').check();await penalty.getByRole('button',{name:'Aceitar e continuar'}).click();await page.getByRole('button',{name:'SAIR DA LISTA',exact:true}).waitFor();
+  revision=true;penaltyCount=0;await page.reload();await page.getByRole('button',{name:'Revisar cobrança'}).click();
+  await penalty.getByText('Sua cobrança foi alterada. Confira e aceite o valor atualizado para participar.').waitFor();
+  assert((await penalty.textContent()).includes('15,00'));await penalty.getByRole('checkbox').check();await penalty.getByRole('button',{name:'Aceitar e continuar'}).click();
+  await penalty.waitFor({state:'hidden'});assert.equal(participants.get('player').status,'confirmado');
+  participants.clear();penaltyCount=0;
   await page.goto(base+'/?fail=1');await page.getByRole('button',{name:'ENTRAR NA LISTA',exact:true}).click();await page.getByRole('radio',{name:'Dinheiro',exact:true}).check();await page.getByRole('button',{name:'CONFIRMAR INSCRIÇÃO',exact:true}).click();
   await page.getByRole('alert').waitFor();assert.equal(await page.getByRole('alert').textContent(),'Não foi possível entrar na lista. Tente novamente.');
   assert(!(await page.locator('body').textContent()).includes(technical));assert.equal(participants.size,0);
