@@ -133,6 +133,18 @@ try {
   await assert.rejects(() => db.query('select public.ler_historico_penalidade($1)',[penalty]), /organizadores/i);
   await assert.rejects(() => db.query('select public.ler_pendencias_presenca($1)',[nextRound]), /organizadores/i);
   assert.equal(await scalar('select public.precisa_reaceitar_penalidades($1)',[nextRound]),true);
+  // Reproduz a pendência operacional: após isenção, lista fechada bloqueia revisão.
+  await db.exec('reset role');
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [admin]);
+  await db.query("update public.rachas set estado='lista_fechada' where id=$1", [nextRound]);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [player]);
+  await db.exec('set role authenticated');
+  await assert.rejects(() => db.query('select public.consultar_penalidades_inscricao($1)', [nextRound]), /fechada/i);
+  await db.exec('reset role');
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [admin]);
+  await db.query("update public.rachas set estado='aberto' where id=$1", [nextRound]);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [player]);
+  await db.exec('set role authenticated');
   const changed = await scalar('select public.consultar_penalidades_inscricao($1)', [nextRound]);
   assert.equal(changed.penalidades.length, 1);
   await db.query('select public.inscricao_rodada($1,null,false)',[nextRound]);

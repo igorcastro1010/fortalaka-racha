@@ -1,0 +1,13 @@
+# Auditoria de penalidades pós-deploy — 29/11/2026
+
+Produção: migração `20261130025311_penalidades_ausencia_financeiro_administracao` registrada; Vercel `dpl_DooYaP2hCpoKMBCJcdyVt2rV9NaA` READY; 52 participações, zero penalidades, padrão 300 centavos. Não foram criados registros fictícios nem alterados dados de produção.
+
+PostgreSQL 17 em Docker isolado, conexões independentes: inscrição/aceite simultâneos, notificações, duas confirmações, reversão, cobrança da mesma multa em duas rodadas e isenção concorrente com pagamento passaram. Testes isolados de pagamentos, isenção e telas de inscrição/pagamento passaram. Os testes de interface usam simulações: não comprovam o fluxo completo do aplicativo conectado a um Supabase isolado.
+
+Lista fechada: o teste de isenção reproduz que a proposta revisada não pode ser consultada enquanto a lista está fechada. O valor anterior é recusado e a reabertura permite seguir. É necessário definir e testar uma revisão segura para participante já confirmado; não alterar a regra nem o banco sem autorização.
+
+Segurança: funções de penalidades consultadas não concedem execução a `anon`, tabelas internas estão protegidas por RLS e sem SELECT direto para `authenticated`. Isso não substitui auditoria de todas as permissões. O advisor informa sete funções `SECURITY DEFINER` não específicas de penalidades executáveis por anônimos, `set_updated_at` com search_path mutável e proteção de senha vazada desativada; avaliar separadamente. Também informa chaves estrangeiras sem índices, inclusive em aceites; investigar planos e volume antes de criar índices. Ausência de policy em tabelas internas é compatível com acesso via funções e privilégios revogados, não demonstra vulnerabilidade isoladamente.
+
+Logs: consulta dos logs PostgreSQL/PostgREST desde 23h54 de 29/11 (Fortaleza) não mostrou eventos ERROR/FATAL/PANIC no intervalo acessível. Três erros de tabela inexistente observados são anteriores à migração. A consulta Vercel dos últimos 50 minutos não retornou logs; ausência de logs não comprova funcionamento. Não houve medição de latência ou volume sob carga.
+
+Backup restaurável: não confirmado. O conector disponível não oferece listagem de backups e o painel não abriu neste ambiente. Conforme [Supabase Backups](https://supabase.com/docs/guides/platform/backups), conferir Database > Backups, data e disponibilidade, e testar restauração num projeto isolado; verificar também os arquivos do Storage, que não integram o backup do banco. Uma restauração no próprio projeto substitui dados e causa indisponibilidade, exigindo autorização e reconciliação. Não executar restauração nesta auditoria.
