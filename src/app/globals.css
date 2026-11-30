@@ -156,6 +156,38 @@ html {
   .fk-sheet::backdrop { background: #0009; }
 }
 
+/* The root layout stays mounted while switching app routes. */
+.fk-app-opening { display: none; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .fk-app-opening {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    background: #171717;
+    animation: fk-app-reveal 500ms ease-out both;
+  }
+
+  .fk-app-opening > div {
+    animation: fk-crest-enter 300ms var(--fk-ease-out) both;
+  }
+
+  body:focus-within .fk-app-opening { visibility: hidden !important; }
+}
+
+@keyframes fk-app-reveal {
+  0%, 20% { opacity: 1; visibility: visible; }
+  to { opacity: 0; visibility: hidden; }
+}
+
+@keyframes fk-crest-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   :where(.fk-primary, .fk-secondary, .fk-destructive, .fk-tertiary, .fk-press) {
     transition: scale var(--fk-motion-press) var(--fk-ease-out),
