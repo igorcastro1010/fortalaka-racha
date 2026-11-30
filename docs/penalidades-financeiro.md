@@ -10,6 +10,8 @@ Instalar as dependências existentes do projeto primeiro, incluindo os scripts d
 2. `supabase/penalidades-datas.sql`;
 3. `supabase/penalidades-financeiro.sql`.
 
+Para os rascunhos de administração e isenção, instalar também `supabase/notificacoes.sql` e, em seguida, `supabase/penalidades-administracao.sql` e `supabase/penalidades-isencao.sql`. Eles seguem pendentes de homologação integrada e testes com conexões independentes; não aplicar remotamente nesta etapa.
+
 O teste `tests/penalidades-financeiro.test.mjs` instala os scripts necessários em PostgreSQL isolado via PGlite e valida a sequência de aceitação, saída, reentrada, recebimento, tentativa duplicada e reversão. O histórico anterior não é modificado ao instalar. Não reaplicar scripts antigos que redefinem funções após os scripts novos.
 
 ## Limites
