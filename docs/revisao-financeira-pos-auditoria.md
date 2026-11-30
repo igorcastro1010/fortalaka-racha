@@ -6,4 +6,6 @@ As cinco funções `handle_new_user`, `validar_avaliacao`, `validar_evento_parti
 
 Planos em produção, apenas EXPLAIN: a busca de penalidades usa índice existente; a busca de aceite escolheu varredura sequencial e ordenação com tabela ainda sem dados. Não há evidência de ganho real que justifique índice adicional agora. A organização está no plano Free e a proteção de senhas vazadas exige Pro ou superior conforme https://supabase.com/docs/guides/auth/password-security ; nenhum upgrade foi feito. Backup restaurável não foi confirmado nesta sessão.
 
-Limites: o fluxo de isenção depois do fechamento depende do jogador atualizar a tela se a alteração ocorrer enquanto ela estiver aberta; não foi adicionado polling. A homologação completa com Supabase isolado deve ser concluída antes da publicação. Sem SQL remoto nem deploy nesta tarefa.
+Supabase local real (Auth, PostgREST e PostgreSQL) com usuários fictícios: o aplicativo Next.js fez login, mostrou a falta e o total de R$ 18, registrou aceite e inscrição e notificou o organizador. Após isenção total e fechamento da lista, a interface mostrou R$ 15 e registrou a revisão sem reabrir a lista; a RPC autenticada confirmou o pagamento de R$ 15. Cenários parciais e concorrência foram cobertos nos testes isolados, mas nem todas as combinações passaram pela interface real.
+
+Limites: o fluxo de isenção depois do fechamento depende do jogador atualizar a tela se a alteração ocorrer enquanto ela estiver aberta; não foi adicionado polling. Backup restaurável não confirmado. Sem SQL remoto nem deploy nesta tarefa.
