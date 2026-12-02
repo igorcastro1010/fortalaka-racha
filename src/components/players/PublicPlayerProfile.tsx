@@ -31,7 +31,7 @@ export function PublicPlayerProfile({ playerId, viewer, onBack }: { playerId: st
 
   return <section aria-label="Perfil público do jogador" className="space-y-5">
     <button onClick={onBack} className="fk-secondary"><ArrowLeft size={16} aria-hidden="true" />Voltar</button>
-    <h2 ref={title} tabIndex={-1} className="flex items-center gap-3"><span className="fk-heading-icon"><AppIcon icon={UserRound} size={24} /></span>Ficha do atleta</h2>
+    <h2 ref={title} tabIndex={-1} className="flex items-center gap-3 outline-none"><span className="fk-heading-icon"><AppIcon icon={UserRound} size={24} /></span>Ficha do atleta</h2>
     {loading && <LoadingCards label="Carregando jogador..." />}
     {error && <div role="alert" className="space-y-3 text-sm text-red-700"><p>{error}</p><button className="fk-secondary" onClick={() => { setLoading(true); setError(""); setRevision(value => value + 1); }}>Tentar novamente</button></div>}
     {!loading && !error && !player && <EmptyState title="Jogador não encontrado." description="Este jogador não está disponível para consulta." />}
