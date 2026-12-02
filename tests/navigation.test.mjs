@@ -59,10 +59,14 @@ try {
     await waitFor(()=>button(name) && !button(name).disabled);
     await act(async()=>button(name).click());
   }
+  async function openManagementOptions() {
+    const summary=[...document.querySelectorAll('summary')].find(e=>!e.closest('[hidden]') && e.textContent.trim()==='Mais opções');
+    if (!summary.parentElement.open) await act(async()=>summary.click());
+  }
   async function selectMoney() {
-    const radio = [...document.querySelectorAll('input[type="radio"]')].find(input => input.closest('label')?.textContent.includes('Dinheiro'));
-    assert(radio, 'Selecao de pagamento obrigatoria disponivel');
-    await act(async () => radio.click());
+    const moneyRadio = () => [...document.querySelectorAll('input[type="radio"]')].find(input => !input.closest('[hidden]') && input.closest('label')?.textContent.includes('Dinheiro'));
+    await waitFor(moneyRadio);
+    await act(async () => moneyRadio().click());
   }
   async function mount(role) {
     if(root) await act(async()=>root.unmount());
@@ -124,6 +128,8 @@ try {
   await click('Gestão');
   await waitFor(()=>button('Fechar lista'));
   assert(![...document.querySelectorAll('h3')].some(e=>['Partidas','Avaliações'].includes(e.textContent)));
+  await openManagementOptions();
+  await click('Encerrar rodada');
   assert.equal(button('FINALIZAR RACHA').disabled,true);
   assert(!document.body.textContent.includes('ABRIR AVALIAÇÕES'));
   await click('Fechar lista');await click('Confirmar');
@@ -143,7 +149,7 @@ try {
   assert(!document.body.textContent.toLowerCase().includes('goleiro'));
   await click('Confirmar times');await click('Confirmar');
   await waitFor(()=>document.body.textContent.includes('Times confirmados'));
-  await click('Racha');await click('Gestão');await click('Reabrir lista');
+  await click('Racha');await click('Gestão');await openManagementOptions();await click('Reabrir lista');
   await click('Confirmar');
   await waitFor(()=>button('Fechar lista'));
   await click('Resultados');
@@ -200,10 +206,12 @@ try {
   await click('Geral');
   await click('Racha');
   await click('Gestão');
+  await openManagementOptions();
+  if (button('Encerrar rodada').getAttribute('aria-expanded')==='false') await click('Encerrar rodada');
   await click('FINALIZAR RACHA');
   await waitFor(()=>document.querySelector('dialog[open]')?.open);
   await click('FINALIZAR');
-  await waitFor(()=>document.body.textContent.includes('RODADA FINALIZADA'));
+  await waitFor(()=>/rodada finalizada/i.test(document.body.textContent));
   await expectOrganizerCTA('ABRIR AVALIAÇÕES');
   await click('ABRIR AVALIAÇÕES');
   await waitFor(()=>button('ABRIR AVALIAÇÕES'));
@@ -315,9 +323,10 @@ try {
   assert(![...document.querySelectorAll('button')].some(e=>e.textContent==='EDITAR'));
   await mount('organizador');await click('Racha');
   await click('Gestão');
-  await waitFor(()=>document.querySelector('summary') && document.body.textContent.includes('CRIAR PRÓXIMA RODADA'));
+  await openManagementOptions();
+  await waitFor(()=>button('Criar próxima rodada'));
   assert(!button('FINALIZAR RACHA'));
-  await act(async()=>document.querySelector('summary').click());
+  await click('Criar próxima rodada');
   for(const [type,value] of [['date','2026-10-15'],['time','20:30'],['text','Quadra teste']])await act(async()=>{
     const input=document.querySelector(`input[type="${type}"]`);
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,value);

@@ -52,8 +52,9 @@ try {
   assert.equal(await pix.count(),0);assert.equal(await page.getByRole('radio').count(),0);
   await mobile('pagamento-registrado');
   await nav('Racha'); await page.getByRole('tab', { name: 'Gestão', exact: true }).click();
-  const penaltySection = page.locator('section').filter({ has: page.getByText('Penalidades', { exact: true }) }).first();
-  await penaltySection.getByText('Penalidades', { exact: true }).click();
+  await page.getByText('Mais opções', { exact: true }).click();
+  await page.getByRole('button', { name: 'Penalidades', exact: true }).click();
+  const penaltySection = page.getByRole('region', { name: 'Gestão de penalidades' });
   await penaltySection.getByLabel('Penalidade padrão (R$)').waitFor();
   await penaltySection.getByLabel('Penalidade padrão (R$)').fill('4,00');
   await penaltySection.getByLabel('Motivo da alteração').fill('Ajuste de teste');
@@ -61,7 +62,7 @@ try {
   await penaltySection.getByText('Histórico do valor padrão').click();
   await penaltySection.getByText(/Ajuste de teste/).waitFor();
   await mobile('penalidades-administracao');
-  await penaltySection.getByText('Penalidades', { exact: true }).click();
+  await page.getByRole('button', { name: 'Financeiro', exact: true }).click();
   const finance = page.getByRole('region', { name: 'Financeiro da rodada' });
   try { await finance.waitFor(); } catch (error) { console.error(JSON.stringify({ screen: await page.locator('body').innerText(), errors, logs, recent: calls.slice(-12).map(c => c.name ?? c.table) })); throw error; }
   assert((await finance.locator('dt').filter({ hasText: /^Total arrecadado$/ }).locator('..').textContent()).includes('0,00'));

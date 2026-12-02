@@ -99,6 +99,7 @@ try {
     await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
     await leave.waitFor();
     await tabs.getByRole('tab', { name: 'Gestão', exact: true }).click();
+    await page.getByRole('button', { name: 'Financeiro', exact: true }).click();
     await page.getByRole('region', { name: 'Financeiro da rodada' }).waitFor();
     const list = tabs.getByRole('tab', { name: 'Lista', exact: true });
     await list.click();

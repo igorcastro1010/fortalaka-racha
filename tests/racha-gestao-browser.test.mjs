@@ -71,7 +71,7 @@ try {
     const tree = await devtools.send('Accessibility.getFullAXTree');
     assert(tree.nodes.some(node => !node.ignored && node.role?.value === 'region' && node.name?.value === 'Central de gestão da rodada'));
     assert.equal(await finance.count(), 0);
-    assert.equal(calls.filter(call => ['ler_cobrancas_penalidades_rodada', 'ler_pendencias_presenca', 'ler_painel_penalidades'].includes(call.name)).length, 0);
+    assert.equal(calls.filter(call => ['ler_cobrancas_penalidades_rodada', 'ler_presencas_rodada', 'ler_pendencias_presenca', 'ler_painel_penalidades'].includes(call.name)).length, 0);
     for (const name of ['Participantes', 'Presença', 'Financeiro']) {
       const { width, height } = await page.getByRole('button', { name, exact: true }).boundingBox();
       assert(width >= 44 && height >= 44);
@@ -134,6 +134,9 @@ try {
     await heading.locator('..').getByText('Lista fechada', { exact: true }).waitFor();
   });
   if (!before) {
+    await page.getByRole('button', { name: 'Gerenciar times', exact: true }).click();
+    await page.getByRole('tab', { name: 'Ajustes', exact: true }).waitFor();
+    await racha.click();
     await page.getByRole('button', { name: 'Gerenciar times', exact: true }).waitFor();
     await tap(more);
     await openTool('Reabrir lista');

@@ -16,7 +16,8 @@ try{
  await a.goto(base+'/?role=organizador');await b.goto(base+'/?role=jogador');
  const nav=(p,name)=>p.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name,exact:true}).click();
  await nav(a,'Racha');await a.getByRole('tab',{name:'Gestão',exact:true}).click();
- await a.getByText('EDITAR DADOS DA RODADA',{exact:true}).click();
+ await a.getByText('Mais opções',{exact:true}).click();
+ await a.getByRole('button',{name:'Dados da rodada',exact:true}).click();
  await a.getByLabel('Endereço',{exact:true}).fill('RASCUNHO DA ARENA');
  const c=await organizer.newPage();await c.goto(base+'/?role=organizador');
  await nav(c,'Racha');await c.getByRole('tab',{name:'Gestão',exact:true}).click();

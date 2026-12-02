@@ -76,7 +76,7 @@ try {
     await page.goto(`${origin}/perfil/00000000-0000-0000-0000-000000000000?role=jogador`);
     await profile().getByText('Jogador não encontrado.', { exact: true }).waitFor(); await page.screenshot({ path: join(output, `inexistente-${width}.png`) });
   }
-  await page.goto(`${origin}/?role=organizador`); await nav('Racha'); await tab('Gestão'); await page.getByRole('button', { name: 'Fechar lista' }).click(); await page.getByRole('dialog', { name: 'Fechar lista?' }).getByRole('button', { name: 'Confirmar', exact: true }).click(); await page.getByRole('button', { name: 'Reabrir lista' }).waitFor();
+  await page.goto(`${origin}/?role=organizador`); await nav('Racha'); await tab('Gestão'); await page.getByRole('button', { name: 'Fechar lista' }).click(); await page.getByRole('dialog', { name: 'Fechar lista?' }).getByRole('button', { name: 'Confirmar', exact: true }).click(); await page.getByRole('button', { name: 'Gerenciar times', exact: true }).waitFor();
   await nav('Times'); await tab('Ajustes'); await page.getByRole('button', { name: 'Sortear times', exact: true }).click(); await page.getByRole('button', { name: 'Ajustar times', exact: true }).click();
   assert.equal(await page.locator('div.order-10 a[href^="/perfil/"]').count(), 0, 'Modo de troca não deve abrir perfil');
   await page.getByRole('button', { name: 'Concluir ajuste', exact: true }).click(); await page.getByRole('button', { name: 'Confirmar times', exact: true }).click(); await page.getByRole('dialog', { name: 'Confirmar times?' }).getByRole('button', { name: 'Confirmar', exact: true }).click(); await page.getByText('Times confirmados com sucesso.').waitFor();
@@ -101,7 +101,11 @@ try {
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
   await page.getByText('Cancelada', { exact: true }).waitFor();
   assert.equal(calls.filter(call => ['salvar_partida', 'salvar_partida_com_desempate'].includes(call.name) && call.args?.p_status === 'cancelada').length, cancellations + 1);
-  await nav('Racha'); await tab('Gestão'); await page.getByRole('button', { name: 'FINALIZAR RACHA', exact: true }).click();
+  await nav('Racha'); await tab('Gestão');
+  const endOptions = page.getByText('Mais opções', { exact: true });
+  if (!await endOptions.locator('xpath=ancestor::details[1]').evaluate(element => element.open)) await endOptions.click();
+  await page.getByRole('button', { name: 'Encerrar rodada', exact: true }).click();
+  await page.getByRole('button', { name: 'FINALIZAR RACHA', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'FINALIZAR', exact: true }).click();
   await page.getByText('Rodada finalizada. As avaliações poderão ser abertas.').waitFor();
   await nav('Avaliação'); await page.getByText('Gerenciar avaliações', { exact: true }).click();
