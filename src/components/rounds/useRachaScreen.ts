@@ -64,6 +64,11 @@ export function useRachaScreen(profile: Profile) {
     setIsLoading(false);
   }
 
+  async function handleRoundSaved() {
+    await loadRound();
+    setMessage(!round || round.status === "finalizado" ? "Rodada criada." : "Dados da rodada atualizados.");
+  }
+
   useEffect(() => {
     let isMounted = true;
     const controller = new AbortController();
@@ -131,6 +136,7 @@ export function useRachaScreen(profile: Profile) {
       setSelectedProfileId("");
       setSelectedPayment(null);
       await loadRound();
+      setMessage("Jogador adicionado à rodada.");
     } catch {
       setError("Nao foi possivel adicionar o jogador. Confira se ele ja esta na rodada.");
     } finally {
@@ -139,6 +145,8 @@ export function useRachaScreen(profile: Profile) {
   }
 
   async function handleUpdateParticipant(participant: RoundParticipant, field: "type" | "status", value: string) {
+    if (isSaving) return;
+    if (field === "status" && value === "removido" && !await confirm({ title: "Remover participante?", description: `Remover ${participant.name} da rodada?` })) return;
     setIsSaving(true);
     setError("");
     setMessage("");
@@ -149,6 +157,7 @@ export function useRachaScreen(profile: Profile) {
         status: field === "status" ? (value as RoundParticipant["status"]) : participant.status,
       });
       await loadRound();
+      setMessage("Inscrição atualizada.");
     } catch {
       setError("Nao foi possivel atualizar o participante.");
     } finally {
@@ -168,6 +177,7 @@ export function useRachaScreen(profile: Profile) {
     try {
       await removeParticipant(participant.id);
       await loadRound();
+      setMessage("Participante removido da rodada.");
     } catch {
       setError("Nao foi possivel remover o participante.");
     } finally {
@@ -253,7 +263,7 @@ export function useRachaScreen(profile: Profile) {
     selectedType, setSelectedType, selectedStatus, setSelectedStatus,
     isLoading, isSaving, message, error,
     setConfirmFinish, setEditingRound, confirmationDialog, finalizedMatchCount,
-    finishDialog, loadRound, counts, previousPayment,
+    finishDialog, loadRound, handleRoundSaved, counts, previousPayment,
     effectivePayment, handleAddParticipant, handleUpdateParticipant, handleRemoveParticipant,
     handlePaymentMethod, handleCloseList, handleReopenList, requestFinish,
     finishRound,
