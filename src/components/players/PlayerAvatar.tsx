@@ -63,8 +63,7 @@ export function PlayerAvatar({ name, avatarUrl, size = "md", expandable = false 
         setExpanded(false);
         if (triggerRef.current?.getClientRects().length) triggerRef.current.focus({ preventScroll: true });
       }} onClick={event => { if (event.target === event.currentTarget) dialogRef.current?.close(); }} className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none flex-col items-center justify-center gap-4 border-0 bg-black/90 p-4 text-white backdrop:bg-black/60 open:flex">
-        <button type="button" aria-label="Fechar foto" onClick={() => dialogRef.current?.close()} className="min-h-11 self-end rounded-lg bg-white px-4 py-2 font-bold text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Fechar</button>
-        {expanded && <Image src={avatarUrl} alt={name} width={768} height={768} sizes="(max-width: 768px) 100vw, 768px" unoptimized={!avatarPrefix || !avatarUrl.startsWith(avatarPrefix)} onError={() => { setExpanded(false); setFailedUrl(avatarUrl); }} className="max-h-[70dvh] w-full max-w-3xl object-contain" />}
+        {expanded && <Image src={avatarUrl} alt={name} width={768} height={768} sizes="(max-width: 768px) 90vw, 512px" unoptimized={!avatarPrefix || !avatarUrl.startsWith(avatarPrefix)} onError={() => { setExpanded(false); setFailedUrl(avatarUrl); }} className="aspect-square w-[min(90vw,70dvh,32rem)] rounded-full object-cover" />}
       </dialog>
     </>;
   }

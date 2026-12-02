@@ -31,7 +31,7 @@ try {
     const trigger = page.getByRole('button', { name: `Ampliar foto de ${player.nome}`, exact: true });
     await trigger.waitFor({ timeout: 5000 });
     const url = page.url();
-    for (const close of ['button', 'escape', 'backdrop']) {
+    for (const close of ['escape', 'backdrop']) {
       await trigger.click();
       const scroll = await page.evaluate(() => scrollY);
       const dialog = page.getByRole('dialog', { name: `Foto de ${player.nome}`, exact: true });
@@ -40,10 +40,13 @@ try {
       await photo.evaluate(img => img.decode());
       const bounds = await photo.boundingBox();
       assert(bounds.width > 250 && bounds.width <= width, 'Foto ampliada cabe na tela');
+      assert.equal(bounds.width, bounds.height, 'Foto ampliada é quadrada');
+      assert(await photo.evaluate(img => { const radius = getComputedStyle(img).borderRadius; return radius === '50%' || parseFloat(radius) >= img.getBoundingClientRect().width / 2; }), 'Foto ampliada é redonda');
+      assert.equal(await dialog.getByRole('button', { name: 'Fechar foto' }).count(), 0);
+      await photo.click();assert.equal(await dialog.isVisible(), true, 'Toque na foto não fecha');
       assert.equal(page.url(), url, 'Não navega ao ampliar');
-      if (close === 'button') await page.screenshot({ path: join(captures, `foto-${width}.png`) });
+      if (close === 'backdrop') await page.screenshot({ path: join(captures, `foto-${width}.png`) });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-      if (close === 'button') await dialog.getByRole('button', { name: 'Fechar foto' }).click();
       if (close === 'escape') await page.keyboard.press('Escape');
       if (close === 'backdrop') await dialog.click({ position: { x: 2, y: 2 } });
       await dialog.waitFor({ state: 'hidden' });
@@ -63,5 +66,5 @@ try {
   await page.getByRole('heading', { name: noPhoto.nome, exact: true }).waitFor();
   assert.equal(await page.getByRole('button', { name: /^Ampliar foto/ }).count(), 0);
   assert.deepEqual(errors, []);
-  console.log(`OK: foto ampliada, sem navegação, fechar/botão/Esc/fundo, foco/rolagem e perfil sem foto em 360/390/430px. Capturas: ${captures}`);
+  console.log(`OK: foto redonda, toque na foto, Esc/fundo, foco/rolagem e perfil sem foto em 360/390/430px. Capturas: ${captures}`);
 } finally { await browser?.close(); fixture.kill(); }
