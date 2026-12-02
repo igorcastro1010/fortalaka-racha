@@ -33,22 +33,31 @@ export function RachaScreen({ profile, onOpenResults }: { profile: Profile; onOp
   return (
     <section className="space-y-3.5">
       {confirmationDialog}
-      <div>
-        <ScreenTitle icon={ListChecks}>Racha</ScreenTitle>
-        <p className="mt-0.5 text-xs font-black uppercase tracking-normal text-zinc-500">
-          {round ? getStatusLabel(round.status) : "Crie a rodada para gerenciar a lista"}
-        </p>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <ScreenTitle icon={ListChecks}>Racha</ScreenTitle>
+          {round && <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${round.status === "aberto" ? "bg-emerald-50 text-emerald-800" : "bg-zinc-200 text-zinc-700"}`}>
+            {getStatusLabel(round.status)}
+          </span>}
+        </div>
+
+        {isLoading && <LoadingCards label="Carregando rodada..." />}
+        {error && <Feedback tone="error" text={error} />}
+        {message && <SuccessFeedback>{message}</SuccessFeedback>}
+
+        {!isLoading && !round && organizer && <RoundForm onSaved={loadRound} onEditingChange={setEditingRound} />}
+        {!isLoading && !round && !organizer && <Feedback tone="neutral" text="Nenhuma rodada cadastrada. Aguarde um organizador." />}
+        {round && <RoundSummary round={round} compact />}
+        {organizer && <ViewTabs compact label="Áreas do racha" value={view} onChange={setView} items={[{ id: "lista", label: "Lista", icon: ListChecks }, { id: "gestao", label: "Gestão", icon: ShieldCheck }]} />}
+        {round && <>
+          <OwnRegistration key={`registration-${round.roundId}`} round={round} profile={profile} onUpdated={loadRound} />
+          <ul aria-label="Contagem da lista" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 py-1">
+            <MiniCount label="Participantes" value={counts.fieldPlayers} />
+            <MiniCount label="Suplentes" value={counts.substitutes} />
+            <MiniCount label="Fora" value={counts.unavailable} />
+          </ul>
+        </>}
       </div>
-
-      {isLoading ? <LoadingCards label="Carregando rodada..." /> : null}
-      {error ? <Feedback tone="error" text={error} /> : null}
-      {message && <SuccessFeedback>{message}</SuccessFeedback>}
-
-      {!isLoading && !round && organizer && <RoundForm onSaved={loadRound} onEditingChange={setEditingRound} />}
-      {!isLoading && !round && !organizer && <Feedback tone="neutral" text="Nenhuma rodada cadastrada. Aguarde um organizador." />}
-      {round && <RoundSummary round={round} />}
-      {organizer && <ViewTabs label="Áreas do racha" value={view} onChange={setView} items={[{ id: "lista", label: "Lista", icon: ListChecks }, { id: "gestao", label: "Gestão", icon: ShieldCheck }]} />}
-      {round && <OwnRegistration key={`registration-${round.roundId}`} round={round} profile={profile} onUpdated={loadRound} />}
       {round && organizer && view === "gestao" && <details className="border-y border-zinc-200 py-2"><summary className="min-h-11 cursor-pointer content-center text-sm font-bold">{round.status === "finalizado" ? "CRIAR PRÓXIMA RODADA" : "EDITAR DADOS DA RODADA"}</summary><RoundForm key={`${round.roundId}-${round.status}-${round.date}-${round.time}-${round.address}`} round={round.status === "finalizado" ? undefined : round} onSaved={loadRound} onEditingChange={setEditingRound} /></details>}
       {round && round.paymentsAvailable !== false && organizer && view === "gestao" && <RoundFinance roundId={round.roundId} participants={round.participants} onUpdated={loadRound} />}
       {round && organizer && view === "gestao" && <RoundAttendance key={`attendance-${round.roundId}`} roundId={round.roundId} participants={round.participants} />}
@@ -56,12 +65,6 @@ export function RachaScreen({ profile, onOpenResults }: { profile: Profile; onOp
 
       {round ? (
         <>
-          <Card className="grid grid-cols-3 gap-2 p-3">
-            <MiniCount label="Participantes" value={counts.fieldPlayers} />
-            <MiniCount label="Suplentes" value={counts.substitutes} />
-            <MiniCount label="Fora" value={counts.unavailable} />
-          </Card>
-
           {organizer && view === "gestao" && round.status !== "finalizado" ? (
             <details className="border-y border-zinc-200 py-1">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 text-sm font-bold text-neutral-950 [&::-webkit-details-marker]:hidden"><Plus size={16} aria-hidden="true" /> Adicionar jogador</summary>
@@ -262,15 +265,15 @@ function ParticipantSection({
 
 function MiniCount({ label, value }: { label: string; value: number }) {
   return (
-    <div className="min-w-0 px-1 py-2 text-center">
-      <p className="text-2xl font-black tabular-nums">{value}</p>
-      <p className="text-xs text-zinc-600">{label}</p>
-    </div>
+    <li className="flex items-baseline gap-1.5">
+      <strong className="text-sm leading-5 font-black tabular-nums">{value}</strong>
+      <span className="text-xs text-zinc-600">{label}</span>
+    </li>
   );
 }
 
-function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`fk-section ${className}`}>{children}</div>;
+function Card({ children }: { children: React.ReactNode }) {
+  return <div className="fk-section">{children}</div>;
 }
 
 function Feedback({ text, tone }: { text: string; tone: "error" | "neutral" }) {
@@ -289,7 +292,7 @@ function getStatusLabel(status: string) {
     lista_fechada: "Lista fechada",
     times_confirmados: "Times confirmados",
     em_andamento: "Racha em andamento",
-    finalizado: "RODADA FINALIZADA",
+    finalizado: "Rodada finalizada",
   };
 
   return labels[status] ?? status;
