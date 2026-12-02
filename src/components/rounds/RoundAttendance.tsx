@@ -11,9 +11,8 @@ import type { RoundParticipant } from '@/lib/teams/repository';
 import { penaltyRpc } from '@/lib/rounds/penalties';
 
 export function RoundAttendance({ roundId, participants }: { roundId: string; participants?: RoundParticipant[] }) {
-  const [open, setOpen] = useState(false);
   const [players, setPlayers] = useState<Attendance[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const [message, setMessage] = useState('');
@@ -23,7 +22,6 @@ export function RoundAttendance({ roundId, participants }: { roundId: string; pa
   const [pendingPenalties, setPendingPenalties] = useState<Record<string, number>>({});
   const { confirm, confirmationDialog } = useConfirmation();
   useEffect(() => {
-    if (!open) return;
     let active = true;
     getAttendance(roundId).then(data => { if (active) setPlayers(data); })
       .catch(() => { if (active) setError('Não foi possível carregar as presenças.'); })
@@ -31,7 +29,14 @@ export function RoundAttendance({ roundId, participants }: { roundId: string; pa
     getRoundPenaltyCharges(roundId).then(data => { if (active) setCharges(data); }).catch(() => { if (active) setError('Não foi possível carregar as cobranças de penalidades.'); });
     void Promise.resolve(penaltyRpc('ler_pendencias_presenca', { p_racha: roundId })).then(({ data, error }) => { if (active) { if (error || !data) setError('Não foi possível carregar as penalidades pendentes.'); else setPendingPenalties(data as Record<string, number>); } }).catch(() => { if (active) setError('Não foi possível carregar as penalidades pendentes.'); });
     return () => { active = false; };
-  }, [open, roundId, retry]);
+  }, [roundId, retry]);
+
+  function refresh() {
+    setLoading(true);
+    setError('');
+    setMessage('');
+    setRetry(value => value + 1);
+  }
 
   async function change(player: Attendance, present: boolean) {
     if (saving.current || player.presente === present) return;
@@ -46,10 +51,12 @@ export function RoundAttendance({ roundId, participants }: { roundId: string; pa
     finally { saving.current = false; setBusy(false); }
   }
 
-  return <section className="fk-section">
-    <details onToggle={event => { const expanded = event.currentTarget.open; if (expanded === open) return; if (expanded) { setLoading(true); setError(''); } setOpen(expanded); }}>
-      <summary className="min-h-11 cursor-pointer content-center font-bold">Presença dos jogadores</summary>
-      {open && <div aria-busy={loading || busy}>
+  return <section className="mt-2 border-t border-zinc-200 pt-2" aria-label="Presença dos jogadores">
+    <div className="flex flex-wrap items-center justify-between gap-x-2">
+      <h3 className="text-base font-black">Presença dos jogadores</h3>
+      <button type="button" className="fk-press min-h-11 rounded-md px-2 text-sm font-bold underline disabled:opacity-60" disabled={busy || loading} onClick={refresh}>Atualizar presenças</button>
+    </div>
+    <div aria-busy={loading || busy}>
         {loading ? <p role="status" className="py-3 text-sm">Carregando presenças...</p> : players.map(player => { const participant = participants?.find(item => item.jogadorId === player.id); const charge = participant ? charges[participant.id] : undefined; return <div key={player.id} className="border-b border-zinc-200 py-3">
           <PlayerIdentity playerId={player.id} name={player.nome} avatarUrl={player.avatar_url} size="md" />
           <p className="mt-2 text-sm text-zinc-600">{player.presente === null ? 'Não conferida' : player.presente ? 'Presente' : 'Faltou'}</p>
@@ -64,10 +71,9 @@ export function RoundAttendance({ roundId, participants }: { roundId: string; pa
           </div>
         </div>; })}
         {!loading && !error && players.length === 0 && <p className="py-3 text-sm">Nenhum jogador nesta rodada.</p>}
-        {error && <div role="alert" className="py-3 text-sm text-red-700">{error}<button className="fk-secondary mt-2" disabled={busy || loading} onClick={() => { setLoading(true); setError(''); setRetry(value => value + 1); }}>Atualizar presenças</button></div>}
-        <p role="status" className="min-h-12 py-3 text-sm">{message}</p>
-      </div>}
-    </details>
+        {error && <p role="alert" className="py-3 text-sm text-red-700">{error}</p>}
+        <p role="status" className={message ? "py-2 text-sm font-semibold text-emerald-800" : "sr-only"}>{message}</p>
+    </div>
     {confirmationDialog}
   </section>;
 }

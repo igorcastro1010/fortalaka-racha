@@ -12,11 +12,17 @@ export function RoundFinance({ roundId, participants, onUpdated }: { roundId: st
   const summary = buildFinancialSummary(participants);
   const [charges, setCharges] = useState<Record<string, PenaltyCharge> | null>(null);
   const [chargeError, setChargeError] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    getRoundPenaltyCharges(roundId).then(data => { if (active) { setCharges(data); setChargeError(false); } }).catch(() => { if (active) setChargeError(true); });
+    getRoundPenaltyCharges(roundId).then(data => {
+      if (active) {
+        setCharges(data);
+        setChargeError(false);
+      }
+    }).catch(() => { if (active) setChargeError(true); });
     return () => { active = false; };
-  }, [roundId, participants]);
+  }, [roundId, participants, retry]);
   const penaltyRevenue = participants.reduce((sum, p) => {
     const c = charges?.[p.id];
     return sum + (c && !c.conflito && p.paymentStatus === 'recebido' && Math.round((p.paymentAmount ?? -1) * 100) === c.total_centavos ? c.penalidade_centavos : 0);
@@ -29,7 +35,7 @@ export function RoundFinance({ roundId, participants, onUpdated }: { roundId: st
   }, 0);
   const withoutAmount = participants.filter(p => p.status === 'confirmado' && p.paymentStatus !== 'recebido' && p.paymentAmount == null && !charges?.[p.id]).length;
   const visible = participants;
-  return <section aria-label="Financeiro da rodada" className="fk-section space-y-4">
+  return <section aria-label="Financeiro da rodada" className="mt-2 space-y-3 border-t border-zinc-200 pt-3">
     <h3 className="flex items-center gap-2 text-lg font-black"><AppIcon icon={Wallet} className="text-red-700" />Financeiro da rodada</h3>
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
       <div><dt className="text-sm text-zinc-600">Recebidos</dt><dd className="text-xl font-black tabular-nums">{summary.received}</dd></div>
@@ -39,7 +45,8 @@ export function RoundFinance({ roundId, participants, onUpdated }: { roundId: st
       <div className="col-span-2"><dt className="text-xs text-zinc-600">Valor pendente cadastrado</dt><dd className="text-sm font-bold tabular-nums">{money(pendingTotal)}</dd></div>
     </dl>
     {withoutAmount > 0 && <p className="text-sm text-zinc-600">{withoutAmount} {withoutAmount === 1 ? "inscrição sem valor informado" : "inscrições sem valor informado"}.</p>}
-    {chargeError && <p role="alert" className="text-sm text-red-700">Não foi possível consultar as penalidades. Atualize antes de alterar pagamentos.</p>}
+    {charges === null && !chargeError && <p role="status" className="text-sm text-zinc-600">Carregando cobranças...</p>}
+    {chargeError && <div><p role="alert" className="text-sm text-red-700">Não foi possível consultar as penalidades. Atualize antes de alterar pagamentos.</p><button type="button" className="fk-secondary mt-2" onClick={() => { setCharges(null); setChargeError(false); setRetry(value => value + 1); }}>Atualizar cobranças</button></div>}
     <div className="divide-y divide-zinc-200">{visible.map(player => <PaymentEditor key={player.id} participant={player} charge={charges?.[player.id]} chargesReady={charges !== null && !chargeError} onUpdated={onUpdated} />)}</div>
     {!visible.length && <p className="text-sm text-zinc-600">Nenhum pagamento para conferir nesta rodada.</p>}
   </section>;

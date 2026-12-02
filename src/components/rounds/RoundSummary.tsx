@@ -1,4 +1,5 @@
 import type { RoundDetails } from "@/lib/rounds/repository";
+import type { ReactNode } from "react";
 import { LoadingCards, EmptyState } from "@/components/ui/ScreenState";
 
 const labels = {
@@ -9,7 +10,7 @@ const labels = {
   finalizado: "RODADA FINALIZADA",
 };
 
-export function RoundSummary({ round, compact = false }: { round: RoundDetails; compact?: boolean }) {
+export function RoundSummary({ round, compact = false, children }: { round: RoundDetails; compact?: boolean; children?: ReactNode }) {
   const date = round.date ? new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(new Date(`${round.date}T12:00:00Z`)) : "Data não informada";
   const time = round.time?.slice(0, 5) ?? "Horário não informado";
 
@@ -19,6 +20,7 @@ export function RoundSummary({ round, compact = false }: { round: RoundDetails; 
       <p className="text-xs leading-5 font-semibold text-zinc-700">{date} · {time}</p>
     </div>
     {round.address && <p className="text-sm leading-5 break-words text-zinc-600">{round.address}</p>}
+    {children}
   </div>;
 
   return <div className="border-l-2 border-red-700 py-1 pl-3">
