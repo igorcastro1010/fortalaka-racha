@@ -14,7 +14,7 @@ import { paymentMethodLabel, type PaymentMethod } from "@/lib/payments/summary";
 import { LoadingCards, EmptyState } from "@/components/ui/ScreenState";
 import { RoundSummary } from "./RoundSummary";
 import { type Profile } from "@/lib/auth/roles";
-import { type RoundParticipant } from "@/lib/teams/repository";
+import { type RoundParticipant, type RoundStatus } from "@/lib/teams/repository";
 import { useRachaScreen } from "./useRachaScreen";
 
 export function RachaScreen({ profile, onOpenResults }: { profile: Profile; onOpenResults?: () => void }) {
@@ -50,8 +50,8 @@ export function RachaScreen({ profile, onOpenResults }: { profile: Profile; onOp
         {round && <RoundSummary round={round} compact />}
         {organizer && <ViewTabs compact label="Áreas do racha" value={view} onChange={setView} items={[{ id: "lista", label: "Lista", icon: ListChecks }, { id: "gestao", label: "Gestão", icon: ShieldCheck }]} />}
         {round && <>
-          <OwnRegistration key={`registration-${round.roundId}`} round={round} profile={profile} onUpdated={loadRound} />
-          <ul aria-label="Contagem da lista" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 py-1">
+          <OwnRegistration key={`registration-${round.roundId}`} layout="racha" round={round} profile={profile} onUpdated={loadRound} />
+          <ul role="list" aria-label="Contagem da lista" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 py-1">
             <MiniCount label="Participantes" value={counts.fieldPlayers} />
             <MiniCount label="Suplentes" value={counts.substitutes} />
             <MiniCount label="Fora" value={counts.unavailable} />
@@ -286,16 +286,10 @@ function Feedback({ text, tone }: { text: string; tone: "error" | "neutral" }) {
   return <p role={tone === "error" ? "alert" : undefined} className={`rounded-lg p-3 text-sm font-semibold ring-1 ${toneClass}`}>{text}</p>;
 }
 
-function getStatusLabel(status: string) {
-  const labels: Record<string, string> = {
-    aberto: "Lista aberta",
-    lista_fechada: "Lista fechada",
-    times_confirmados: "Times confirmados",
-    em_andamento: "Racha em andamento",
-    finalizado: "Rodada finalizada",
-  };
-
-  return labels[status] ?? status;
+function getStatusLabel(status: RoundStatus) {
+  if (status === "aberto") return "Lista aberta";
+  if (status === "finalizado") return "Rodada finalizada";
+  return "Lista fechada";
 }
 
 function getParticipantStatusLabel(status: RoundParticipant["status"]) {

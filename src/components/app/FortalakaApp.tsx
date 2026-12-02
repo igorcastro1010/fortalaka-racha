@@ -210,7 +210,7 @@ function HomeScreen({ profile, onOpenRacha, onOpenEvaluate, onOpenResults, onOpe
           </div>
           <p className="flex items-start gap-2 text-xs font-medium leading-relaxed text-zinc-600"><AppIcon icon={MapPin} size={16} className="mt-0.5" /><span className="min-w-0 break-words">{round.address ?? "Endereço a definir"}</span></p>
           <div className="flex flex-wrap items-baseline gap-x-2 border-t border-zinc-200 pt-4"><span className="text-3xl font-black tabular-nums">{counts.confirmed}</span><span className="text-sm text-zinc-700">participantes</span><span className="ml-auto text-sm text-zinc-600">{counts.substitutes} suplentes</span></div>
-          <OwnRegistration key={round.roundId} compact round={round} profile={profile} onUpdated={retry} />
+          <OwnRegistration key={round.roundId} layout="home" round={round} profile={profile} onUpdated={retry} />
           {round.status !== "aberto" && <button onClick={round.status === "lista_fechada" ? onOpenTeams : onOpenResults} className="fk-primary w-full">{round.status === "lista_fechada" ? "Ver times" : round.status === "finalizado" ? "Ver resumo do racha" : "Acompanhar partidas"}</button>}
           <button onClick={onOpenRacha} className="fk-secondary w-full">Ver racha</button>
         </div>
