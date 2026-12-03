@@ -12,7 +12,7 @@ import { roundVisualCard } from "@/lib/results/visual-card";
 import { DisclosureSummary } from "@/components/ui/AppIcon";
 
 const singularUnits: Record<string, string> = { gols: "gol", assistências: "assistência", vitórias: "vitória" };
-const card = "fk-section border-b border-zinc-200 py-5";
+const card = "rounded-xl border border-zinc-200 bg-white px-3.5 py-3";
 
 function Leaders({ title, rows, unit, showAvatars = false }: { title: string; rows: RoundLeader[]; unit: string; showAvatars?: boolean }) {
   if (!rows.length) return null;
@@ -34,7 +34,7 @@ function roundDate(value: string | null) {
 }
 
 /** Somente leitura: recebe o mesmo snapshot das partidas usado no compartilhamento. */
-export function PostRoundSummary({ roundId, date, matches, historical = false, participants, children }: { roundId: string; date: string | null; matches: Match[]; historical?: boolean; participants?: { id: string; name: string; avatarUrl: string | null; registeredId: string | null }[]; children?: ReactNode }) {
+export function PostRoundSummary({ roundId, date, matches, historical = false, showHeader = true, participants, children }: { roundId: string; date: string | null; matches: Match[]; historical?: boolean; showHeader?: boolean; participants?: { id: string; name: string; avatarUrl: string | null; registeredId: string | null }[]; children?: ReactNode }) {
   const source = useMemo(() => ({ roundId, date, partidas: matches }), [roundId, date, matches]);
   const summary = useMemo(() => getRoundShareSummary(roundId, source), [roundId, source]);
   const [ratings, setRatings] = useState<PlayerStatistics[]>([]);
@@ -61,23 +61,24 @@ export function PostRoundSummary({ roundId, date, matches, historical = false, p
     </li>)}</ol>
   </section>;
 
-  return <section aria-label="Resumo pós-racha" className="space-y-1">
-    {!historical && <header className="border-l-4 border-red-600 bg-neutral-950 p-5 text-white">
+  return <section aria-label="Resumo pós-racha" className="space-y-2.5">
+    {!historical && showHeader && <header className="fk-results-hero rounded-2xl px-3.5 py-3 text-white">
       <div className="flex items-center gap-2 text-red-400"><Trophy size={16} aria-hidden="true" /><h3 className="text-xs font-black uppercase">Resumo do racha</h3></div>
       <p className="mt-3 text-xl font-black">RACHA FORTALAKA</p>
       {formattedDate && <p className="mt-1 text-xs font-bold text-zinc-300">{formattedDate}</p>}
       <p className="mt-3 text-xs font-black uppercase text-red-400">Racha finalizado</p>
       {summary.matches.length ? <p className="mt-2 text-sm font-semibold text-zinc-200">{summary.participantCount} participantes · {summary.matches.length} {summary.matches.length === 1 ? "partida" : "partidas"} · {summary.totalGoals} {summary.totalGoals === 1 ? "gol" : "gols"}</p> : <p className="mt-2 text-sm text-zinc-300">Não há partidas registradas nesta rodada.</p>}
     </header>}
+    {!historical && !showHeader && summary.matches.length === 0 && <p className={`${card} text-sm text-zinc-600`}>Não há partidas registradas nesta rodada.</p>}
 
     {summary.matches.length > 0 && <>
       <section aria-label="Números do racha" className={card}>
         <h3 className="text-sm font-black uppercase">{historical ? "Números da rodada" : "Números do racha"}</h3>
-        <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-4">{[
+        <dl className="mt-2.5 grid grid-cols-2 gap-2">{[
           [historical ? "Participantes em campo" : "Participantes", String(summary.participantCount)], ["Partidas finalizadas", String(summary.matches.length)],
           ["Gols totais", String(summary.totalGoals)], [historical ? "Gols/partida" : "Gols/jogo", summary.averageGoals!.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })],
-        ].map(([label, value]) => <div key={label} className="border-l-2 border-zinc-200 pl-3"><dd className="text-2xl font-black tabular-nums">{value}</dd><dt className="mt-1 text-xs font-semibold text-zinc-600">{label}</dt></div>)}</dl>
-        {!historical && <p className="mt-4 text-xs leading-relaxed text-zinc-600">Gols totais pelo placar. Participantes únicos em campo nas partidas finalizadas. Artilharia e assistências pelos eventos registrados.</p>}
+        ].map(([label, value]) => <div key={label} className="flex flex-col rounded-lg bg-zinc-50 p-2"><dt className="order-last text-xs font-semibold text-zinc-600">{label}</dt><dd className="text-2xl font-black tabular-nums text-red-700">{value}</dd></div>)}</dl>
+        {!historical && <p className="mt-2.5 text-xs leading-relaxed text-zinc-600">Gols totais pelo placar. Participantes únicos em campo nas partidas finalizadas. Artilharia e assistências pelos eventos registrados.</p>}
       </section>
       {historical && results}
       <Leaders title="Artilharia do racha" rows={summary.topScorers} unit="gols" showAvatars />

@@ -6,7 +6,7 @@ import Image from 'next/image';
 import type { VisualCard } from '@/lib/results/visual-card';
 import { saveCardImage } from '@/lib/results/image-export';
 
-export function VisualShareCard({ cards }: { cards: { id: string; label: string; data: VisualCard }[] }) {
+export function VisualShareCard({ cards, embedded = false }: { cards: { id: string; label: string; data: VisualCard }[]; embedded?: boolean }) {
   const [selected, setSelected] = useState(cards[0]?.id ?? '');
   const [preview, setPreview] = useState<{ blob: Blob; url: string; key: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,7 +47,7 @@ export function VisualShareCard({ cards }: { cards: { id: string; label: string;
     } catch { setMessage('Não foi possível salvar a imagem. Tente novamente.'); }
     finally { setSaving(false); }
   }
-  return <section aria-label="Card visual compartilhável" className="fk-section space-y-3"><h3 className="text-lg font-black">Compartilhar imagem</h3><p className="text-sm text-zinc-600">Story · 1080 × 1920 · confira antes de enviar.</p>
+  return <section aria-label="Card visual compartilhável" className={embedded ? "space-y-2.5 pb-3" : "fk-section space-y-3"}>{!embedded && <h3 className="text-lg font-black">Compartilhar imagem</h3>}<p className="text-sm text-zinc-600">Story · 1080 × 1920 · confira antes de enviar.</p>
     <label className="block text-sm font-bold">Tipo de card<select value={card?.id ?? ''} onChange={event => setSelected(event.target.value)} className="fk-field mt-2" disabled={busy}>{cards.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
     <button onClick={generate} disabled={busy} className="fk-secondary w-full">{busy ? 'Gerando imagem...' : 'Gerar preview'}</button>
     {current && <><figure className="mx-auto max-w-[300px] overflow-hidden rounded-lg bg-neutral-950"><Image unoptimized src={current.url} alt={`Preview: ${card.data.title}`} width={1080} height={1920} className="h-auto w-full" /><figcaption className="p-3 text-center text-xs text-white">{card.label} · 1080 × 1920</figcaption></figure><div className="grid grid-cols-2 gap-2"><button onClick={share} disabled={saving} className="fk-primary"><Share2 size={18} aria-hidden="true" />Compartilhar</button><button onClick={save} disabled={saving} className="fk-secondary"><Download size={18} aria-hidden="true" />{saving ? 'Salvando...' : 'Salvar imagem'}</button></div></>}
