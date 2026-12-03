@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
-for (const prefix of ['', 'natal-v1-']) for (const [file, size, maskable] of [
+for (const prefix of ['', 'natal-v2-']) for (const [file, size, maskable] of [
   ['icon-192.png',192,false], ['icon-512.png',512,false],
   ['maskable-192.png',192,true], ['maskable-512.png',512,true], ['apple-touch-icon.png',180,false],
 ]) {
@@ -19,7 +19,7 @@ for (const prefix of ['', 'natal-v1-']) for (const [file, size, maskable] of [
   }
   assert(darkPixels>size*size*.05,'Escudo visível e não vazio');
 }
-for (const file of ['favicon.ico', 'natal-v1-favicon.ico']) {
+for (const file of ['favicon.ico', 'natal-v2-favicon.ico']) {
   const favicon=readFileSync('public/pwa/'+file);assert.equal(favicon.readUInt16LE(2),1);assert.equal(favicon.readUInt16LE(4),3);
   for(let i=0;i<3;i++){const entry=6+i*16;const size=favicon.readUInt32LE(entry+8),offset=favicon.readUInt32LE(entry+12);assert.equal((await sharp(favicon.subarray(offset,offset+size)).metadata()).hasAlpha,true,'PNG interno ICO precisa ser RGBA no Next.js');}
 }

@@ -21,18 +21,18 @@ test('o manifest muda de ícones sem mudar a identidade da instalação', contex
   const january = manifest();
   assert.equal(december.id, january.id);
   assert.equal(december.start_url, january.start_url);
-  assert.deepEqual(december.icons.map(icon => ({ ...icon, src: icon.src.replace('natal-v1-', '') })), january.icons);
-  assert(december.icons.every(icon => icon.src.startsWith('/pwa/natal-v1-')));
+  assert.deepEqual(december.icons.map(icon => ({ ...icon, src: icon.src.replace('natal-v2-', '') })), january.icons);
+  assert(december.icons.every(icon => icon.src.startsWith('/pwa/natal-v2-')));
   assert(january.icons.every(icon => !icon.src.includes('natal')));
 });
 
 test('cada estação aponta para arquivos independentes e a seleção não fica em cache', () => {
   const december = new Date('2026-12-16T00:00:00Z');
   const january = new Date('2027-01-06T00:00:00Z');
-  assert.equal(seasonalIconPath('icon-512.png', december), '/pwa/natal-v1-icon-512.png');
+  assert.equal(seasonalIconPath('icon-512.png', december), '/pwa/natal-v2-icon-512.png');
   assert.equal(seasonalIconPath('apple-touch-icon.png', january), '/pwa/apple-touch-icon.png');
   const response = seasonalIconRedirect('favicon.ico', december);
   assert.equal(response.status, 307);
-  assert.equal(response.headers.get('Location'), '/pwa/natal-v1-favicon.ico');
+  assert.equal(response.headers.get('Location'), '/pwa/natal-v2-favicon.ico');
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
 });

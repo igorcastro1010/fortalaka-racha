@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 const source = 'public/fortalaka-escudo.jpeg';
 const christmas = process.argv.includes('--christmas');
 const hat = christmas ? await readFile(new URL('./assets/fortalaka-christmas-hat.svg', import.meta.url)) : null;
-const prefix = christmas ? 'natal-v1-' : '';
+const prefix = christmas ? 'natal-v2-' : '';
 const output = file => `public/pwa/${prefix}${file}`;
 await mkdir('public/pwa', { recursive: true });
 async function icon(size, normalRatio, maskable = false) {
@@ -14,7 +14,7 @@ async function icon(size, normalRatio, maskable = false) {
   const logo = await sharp(source).rotate().resize(side, side, { fit: 'contain' }).png().toBuffer();
   const layers = [{ input: logo, gravity: 'centre' }];
   if (hat) {
-    const hatWidth = Math.floor(size * (maskable ? 0.34 : 0.43));
+    const hatWidth = Math.floor(size * (maskable ? 0.34 : 0.40));
     const hatHeight = Math.round(hatWidth * 110 / 160);
     const resizedHat = await sharp(hat).resize(hatWidth, hatHeight).png().toBuffer();
     const anchor = Math.round(size * (maskable ? 0.362 : 0.316));

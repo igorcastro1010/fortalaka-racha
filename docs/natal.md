@@ -12,4 +12,4 @@ No iOS, Safari usa os ícones declarados ao adicionar o app à Tela de Início. 
 
 ## Assets
 
-Execute `node scripts/generate-pwa-icons.mjs --christmas` para regenerar os arquivos em `public/pwa/natal-v1-*`. A fonte do gorro fica em `scripts/assets/fortalaka-christmas-hat.svg`. Os arquivos originais são preservados. O favicon padrão fica em `public/pwa/favicon.ico`.
+Execute `node scripts/generate-pwa-icons.mjs --christmas` para regenerar os arquivos em `public/pwa/natal-v2-*`. A fonte do gorro fica em `scripts/assets/fortalaka-christmas-hat.svg`. Os arquivos originais são preservados. O favicon padrão fica em `public/pwa/favicon.ico`.

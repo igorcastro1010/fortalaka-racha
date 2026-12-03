@@ -80,7 +80,7 @@ else {
   const otherReload=other.waitForEvent('load');await other.getByRole('button',{name:'Atualizar e recarregar'}).click();await otherReload;
   assert.equal(await other.getByRole('textbox',{name:'Rascunho local'}).count(),0);await other.close();
   const seasonalAssets=await page.evaluate(async()=>{
-    const icons=['/pwa/natal-v1-hat.png','/pwa/natal-v1-favicon.ico'];
+    const icons=['/pwa/natal-v2-hat.png','/pwa/natal-v2-favicon.ico'];
     const before=await Promise.all(icons.map(async path=>Boolean(await caches.match(path))));
     await Promise.all(icons.map(path=>fetch(path)));
     const after=await Promise.all(icons.map(async path=>Boolean(await caches.match(path))));
@@ -88,7 +88,7 @@ else {
   });
   assert.deepEqual(seasonalAssets,{before:[false,false],after:[true,true]});
   await context.setOffline(true);await page.goto(url+'/private');await page.getByRole('heading',{name:'Você está sem conexão.'}).waitFor();assert.equal(await page.getByText('DADO PRIVADO FICTÍCIO',{exact:true}).count(),0);
-  assert(await page.evaluate(async()=> (await fetch('/pwa/natal-v1-hat.png')).ok));
+  assert(await page.evaluate(async()=> (await fetch('/pwa/natal-v2-hat.png')).ok));
   for(const [width,height] of [[360,800],[375,812],[390,844],[430,932],[1280,900]]){await page.setViewportSize({width,height});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
   await context.setOffline(false);await page.getByText(/Conexão restaurada/).waitFor();await page.getByRole('button',{name:'TENTAR NOVAMENTE'}).click();await page.getByText('DADO PRIVADO FICTÍCIO',{exact:true}).waitFor();
   await page.request.post(url+'/test/logout');await page.reload();await page.getByText('Login fictício',{exact:true}).waitFor();

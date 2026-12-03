@@ -154,7 +154,7 @@ createServer(async(req,res)=>{
  }
  const assetUrl=new URL(req.url??'/',origin);
  if(assetUrl.pathname==='/fortalaka-escudo.jpeg'||(assetUrl.pathname==='/_next/image'&&assetUrl.searchParams.get('url')==='/fortalaka-escudo.jpeg')){res.setHeader('Content-Type','image/jpeg');res.end(readFileSync(resolve('public/fortalaka-escudo.jpeg')));return;}
- if(assetUrl.pathname==='/pwa/natal-v1-hat.png'){res.setHeader('Content-Type','image/png');res.end(readFileSync(resolve('public/pwa/natal-v1-hat.png')));return;}
+ if(assetUrl.pathname==='/pwa/natal-v2-hat.png'){res.setHeader('Content-Type','image/png');res.end(readFileSync(resolve('public/pwa/natal-v2-hat.png')));return;}
  if(req.url==='/photo.png'){res.setHeader('Content-Type','image/png');res.end(photo);return;}
  if(req.url?.startsWith('/avatar/')){const image=uploaded.get(req.url.slice(8));if(image){res.setHeader('Content-Type',image.type);res.end(image.bytes);return;}}
  if(req.url?.endsWith('.png')){res.statusCode=404;res.end('missing');return;}

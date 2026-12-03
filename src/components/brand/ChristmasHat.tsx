@@ -27,13 +27,13 @@ const serverSnapshot = () => false;
 export function ChristmasHat() {
   const christmas = useSyncExternalStore(subscribe, isChristmasSeason, serverSnapshot);
   return christmas ? <Image
-    src="/pwa/natal-v1-hat.png"
+    src="/pwa/natal-v2-hat.png"
     alt=""
     aria-hidden="true"
     width={160}
     height={110}
     unoptimized
     loading="eager"
-    className="pointer-events-none absolute -top-2.5 left-3 h-auto w-8"
+    className="pointer-events-none absolute -top-3.5 left-3 h-auto w-11 max-w-none"
   /> : null;
 }

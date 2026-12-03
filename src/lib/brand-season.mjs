@@ -38,7 +38,7 @@ export function nextChristmasChange(date) {
  * @param {Date} [date]
  */
 export function seasonalIconPath(file, date = new Date()) {
-  return `/pwa/${isChristmasSeason(date) ? 'natal-v1-' : ''}${file}`;
+  return `/pwa/${isChristmasSeason(date) ? 'natal-v2-' : ''}${file}`;
 }
 
 /**

@@ -1,7 +1,7 @@
 'use strict';
 
 // Incrementar quando mudar a página offline ou a lista de recursos públicos.
-const CACHE = 'fortalaka-pwa-v4';
+const CACHE = 'fortalaka-pwa-v5';
 const PUBLIC_ASSETS = [
   '/offline.html', '/pwa/offline.js', '/fortalaka-escudo.jpeg',
   '/pwa/icon-192.png', '/pwa/icon-512.png', '/pwa/maskable-192.png',
@@ -9,10 +9,10 @@ const PUBLIC_ASSETS = [
 ];
 // Os ícones sazonais entram no cache quando solicitados, sem pesar na instalação.
 const OPTIONAL_ASSETS = [
-  '/pwa/favicon.ico', '/pwa/natal-v1-favicon.ico', '/pwa/natal-v1-hat.png',
-  '/pwa/natal-v1-icon-192.png', '/pwa/natal-v1-icon-512.png',
-  '/pwa/natal-v1-maskable-192.png', '/pwa/natal-v1-maskable-512.png',
-  '/pwa/natal-v1-apple-touch-icon.png',
+  '/pwa/favicon.ico', '/pwa/natal-v2-favicon.ico', '/pwa/natal-v2-hat.png',
+  '/pwa/natal-v2-icon-192.png', '/pwa/natal-v2-icon-512.png',
+  '/pwa/natal-v2-maskable-192.png', '/pwa/natal-v2-maskable-512.png',
+  '/pwa/natal-v2-apple-touch-icon.png',
 ];
 
 function validAsset(response, path) {
