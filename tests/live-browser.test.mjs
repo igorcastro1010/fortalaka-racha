@@ -32,7 +32,7 @@ try{
  await a.getByRole('button',{name:'Confirmar times',exact:true}).click();await a.getByRole('button',{name:'Confirmar',exact:true}).click();
  await b.getByText('Times confirmados',{exact:true}).waitFor({timeout:12000});
  await nav(a,'Resultados');await nav(b,'Resultados');
- await b.getByText('Nenhuma partida ainda',{exact:true}).waitFor();
+ await b.getByText('Nenhuma partida começou ainda',{exact:true}).waitFor();
  let release,started,finished,held=false;
  const pending=new Promise(done=>{started=done}),done=new Promise(done=>{finished=done});
  await b.route('**/api',async route=>{

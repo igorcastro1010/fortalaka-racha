@@ -153,7 +153,7 @@ try {
   await click('Confirmar');
   await waitFor(()=>button('Fechar lista'));
   await click('Resultados');
-  await waitFor(()=>document.body.textContent.includes('Nenhuma partida ainda'));
+  await waitFor(()=>document.body.textContent.includes('Nenhuma partida começou ainda'));
   assert(!button('INICIAR PRIMEIRA PARTIDA'),'Fila antiga não habilita início com lista reaberta');
   assert(!button('Criar partida'));
   assert(!document.querySelector('section[aria-label="Resumo para compartilhar"]'),'Rodada aberta não oferece compartilhamento final');
@@ -337,7 +337,7 @@ try {
   await waitFor(()=>document.body.textContent.includes('Racha Fortalaka') && button('Fechar lista'));
   assert(document.body.textContent.includes('Quadra teste'));
   await click('Resultados');
-  await waitFor(()=>document.body.textContent.includes('Nenhuma partida ainda'));
+  await waitFor(()=>document.body.textContent.includes('Nenhuma partida começou ainda'));
   assert(!document.querySelector('section[aria-label="Resumo pós-racha"]'),'Nova rodada não apresenta resumo final');
   assert(!document.querySelector('section[aria-label="Resumo para compartilhar"]'),'Nova rodada não compartilha partidas da rodada antiga');
   console.log('OK: cinco abas; processos separados; partida → rodada → avaliações; roles; envio/edição sem duplicata; Ranking e Perfil acessíveis.');
