@@ -1,6 +1,7 @@
 "use client";
 
 import { EllipsisVertical, ListChecks, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { AppIcon, DisclosureSummary, ScreenTitle, SuccessFeedback } from "@/components/ui/AppIcon";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { ViewTabs } from "@/components/ui/ViewTabs";
@@ -36,6 +37,8 @@ export function RachaScreen({ profile, onOpenResults, onOpenTeams, onOpenEvaluat
     handlePaymentMethod, handleCloseList, handleReopenList, requestFinish,
     finishRound,
   } = useRachaScreen(profile);
+  const [showUnavailable, setShowUnavailable] = useState(false);
+  const unavailable = round?.participants.filter(participant => participant.status === "ausente" || participant.status === "removido") ?? [];
   const managing = organizer && view === "gestao";
   const canReopen = round?.status === "lista_fechada" || round?.status === "times_confirmados";
   const overview = round && buildOrganizerOverview(round, null, null, null);
@@ -48,7 +51,9 @@ export function RachaScreen({ profile, onOpenResults, onOpenTeams, onOpenEvaluat
     className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 ${managing ? "mt-1 border-t border-zinc-100 pt-1" : "px-1 py-1"}`}>
     <MiniCount label="Participantes" value={counts.fieldPlayers} />
     <MiniCount label="Suplentes" value={counts.substitutes} />
-    <MiniCount label="Fora" value={counts.unavailable} />
+    <li><button type="button" aria-expanded={showUnavailable} aria-controls="pessoas-fora" onClick={() => setShowUnavailable(value => !value)} className="flex min-h-11 items-center gap-1.5 rounded text-left underline decoration-zinc-400 underline-offset-2">
+      <strong className="text-sm leading-5 font-black tabular-nums">{counts.unavailable}</strong><span className="text-xs text-zinc-600">Fora</span>
+    </button></li>
   </ul>;
 
   function renderRoster(editable: boolean) {
@@ -97,6 +102,13 @@ export function RachaScreen({ profile, onOpenResults, onOpenTeams, onOpenEvaluat
         {!isLoading && !round && !organizer && <Feedback tone="neutral" text="Nenhuma rodada cadastrada. Aguarde um organizador." />}
         {round && <RoundSummary round={round} compact>{managing && rosterCounts}</RoundSummary>}
         {organizer && <ViewTabs compact label="Áreas do racha" value={view} onChange={setView} items={[{ id: "lista", label: "Lista", icon: ListChecks }, { id: "gestao", label: "Gestão", icon: ShieldCheck }]} />}
+        {round && <section id="pessoas-fora" aria-label="Pessoas fora da lista" hidden={!showUnavailable} className="rounded-lg border border-zinc-200 bg-white p-3">
+          <h3 className="text-sm font-black">Fora da lista</h3>
+          {unavailable.length ? <ul className="mt-2 divide-y divide-zinc-100">{unavailable.map(participant => <li key={participant.id} className="flex items-center justify-between gap-3 py-2">
+            <PlayerIdentity playerId={participant.jogadorId} name={participant.name} avatarUrl={participant.avatarUrl} size="sm" className="min-w-0 text-sm font-bold" />
+            <span className="shrink-0 text-xs font-bold text-zinc-600">{getParticipantStatusLabel(participant.status)}</span>
+          </li>)}</ul> : <p className="mt-2 text-sm text-zinc-600">Ninguém está fora da lista.</p>}
+        </section>}
         {round && <>
           <div hidden={managing}><OwnRegistration key={`registration-${round.roundId}`} layout="racha" round={round} profile={profile} onUpdated={loadRound} /></div>
           {!managing && rosterCounts}

@@ -160,7 +160,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
       setState(await getRoundMatches(roundId));
       setDraft(null);
       setGoalLimitTeam(null);
-      if (status !== "aberta") { setView("history"); setHistoryMatchesExpanded(true); onHistoryViewChange?.(true); }
+      if (status !== "aberta" && !(status === "finalizada" && draft.status === "aberta")) { setView("history"); setHistoryMatchesExpanded(true); onHistoryViewChange?.(true); }
       setMessage(result.aviso ? `Partida salva. ${result.aviso}` : status === "finalizada" ? "Partida finalizada. Estatisticas atualizadas." : "Partida salva.");
     } catch (e) {
       logError("Falha ao salvar partida", e);

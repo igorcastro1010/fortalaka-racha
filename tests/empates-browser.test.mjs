@@ -118,6 +118,8 @@ try{
    assert.match(await page.getByRole('dialog').innerText(),waiting===2?/saem os dois/:waiting===1?/vencedor dos pênaltis/:/dois permanecem/);
    await page.screenshot({path:join(out,`empate-${waiting}-${width}.png`)});
    await page.getByRole('button',{name:'Confirmar',exact:true}).click();await page.getByText('Partida finalizada.',{exact:false}).waitFor();
+   assert.equal(await page.getByRole('tab',{name:'Ao vivo',exact:true}).getAttribute('aria-selected'),'true','Finalizar mantém a aba Ao vivo');
+   await page.getByRole('button',{name:'INICIAR PRÓXIMA PARTIDA'}).waitFor();
    const call=await page.evaluate(()=>calls.find(c=>c.name==='salvar_partida_com_desempate'));assert.equal(call.args.p_vencedor_penaltis,waiting===1?'b':null);assert.equal(call.args.p_placar_a,1);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   }
