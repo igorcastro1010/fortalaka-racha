@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getPlayerStatistics, type PlayerStatistics } from "@/lib/matches/repository";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { GitCompareArrows, Trophy } from "lucide-react";
@@ -42,14 +42,58 @@ export function RankingScreen({ sort, onSortChange }: { sort: RankingSort; onSor
       <DisclosureSummary className="min-h-11 text-sm font-bold">Compartilhar imagem</DisclosureSummary>
       <VisualShareCard embedded cards={[{ id: sort, label: `Ranking · ${activeLabel}`, data: rankingVisualCard(ranking, sort, activeLabel) }]} />
     </details>}
-    {!state.error && ranking.map((player, index) => {
+    {!state.error && ranking.length > 0 && <RankingList key={sort} ranking={ranking} sort={sort} />}
+  </section>;
+}
+
+const rankingPageSize = 10;
+
+function RankingList({ ranking, sort }: { ranking: PlayerStatistics[]; sort: RankingSort }) {
+  const [limit, setLimit] = useState(rankingPageSize);
+  const listId = useId();
+  const list = useRef<HTMLDivElement>(null);
+  const counter = useRef<HTMLParagraphElement>(null);
+  const focusTarget = useRef<number | "counter" | null>(null);
+  const visible = Math.min(limit, ranking.length);
+
+  useLayoutEffect(() => {
+    const target = focusTarget.current;
+    focusTarget.current = null;
+    if (target === "counter") counter.current?.focus();
+    else if (target !== null) {
+      const row = list.current?.children.item(target);
+      if (row instanceof HTMLElement) row.focus();
+    }
+  }, [visible]);
+
+  function showMore() {
+    focusTarget.current = visible;
+    setLimit(Math.min(visible + rankingPageSize, ranking.length));
+  }
+
+  function showLess() {
+    focusTarget.current = "counter";
+    setLimit(rankingPageSize);
+  }
+
+  return <>
+    <p ref={counter} role="status" tabIndex={-1} className="scroll-mt-4 rounded-sm text-xs font-semibold text-zinc-600 outline-offset-2">
+      Exibindo {visible} de {ranking.length} {ranking.length === 1 ? "jogador" : "jogadores"}
+    </p>
+    <div ref={list} id={listId} className="space-y-2.5">
+    {ranking.slice(0, visible).map((player, index) => {
       const metric = rankingMetric(player, sort);
-      return <article key={player.jogador_id} className={`min-w-0 rounded-xl border bg-white px-2.5 pt-2.5 ${index === 0 ? "border-red-300" : "border-zinc-200"}`}>
+      return <article key={player.jogador_id} tabIndex={-1} className={`min-w-0 scroll-m-4 rounded-xl border bg-white px-2.5 pt-2.5 ${index === 0 ? "border-red-300" : "border-zinc-200"} ${index >= rankingPageSize ? "fk-results-pane" : ""}`}>
       <div className="flex items-center gap-2.5"><span className={`flex h-9 w-7 shrink-0 items-center justify-center border-l-2 text-sm font-black tabular-nums ${index === 0 ? "border-red-700 text-red-700" : index < 3 ? "border-zinc-400 text-neutral-950" : "border-transparent text-zinc-500"}`} aria-label={`${index + 1}º lugar${index < 3 ? ", Top 3" : ""}`}>{index + 1}º</span><PlayerIdentity playerId={player.jogador_id} name={player.nome} avatarUrl={player.avatar_url} size="sm" nameTag="h3" className="flex-1 text-sm font-bold" /><span aria-label={metric.value == null ? "Nota media ainda nao disponivel" : sort === "geral" || sort === "nota" ? `Nota media ${metric.value}` : `${metric.value} ${metric.label}`} className={`min-w-20 shrink-0 text-right ${metric.value == null ? "text-zinc-500" : "text-neutral-950"}`}><strong className="block text-2xl font-black tabular-nums">{metric.value ?? "--"}</strong><span className="block whitespace-nowrap text-xs font-semibold text-zinc-600">{metric.label}</span></span></div>
       <details className="mt-1"><DisclosureSummary aria-label={`Estatísticas de ${player.nome}`} className="min-h-11 cursor-pointer content-center text-xs font-semibold text-zinc-600 focus-visible:outline-2 focus-visible:outline-red-700">Estatísticas</DisclosureSummary><div className="pb-2"><Metrics player={player} /></div></details>
       {player.quantidade_avaliacoes === 1 && <p className="mt-2 text-center text-[11px] font-semibold text-zinc-500">Nota oculta ate receber 2 avaliacoes.</p>}
     </article>; })}
-  </section>;
+    </div>
+    {(visible < ranking.length || visible > rankingPageSize) && <div className="flex flex-wrap gap-2">
+      {visible < ranking.length && <button type="button" aria-controls={listId} className="fk-primary flex-1" onClick={showMore}>Ver mais</button>}
+      {visible > rankingPageSize && <button type="button" aria-controls={listId} className="fk-secondary flex-1" onClick={showLess}>Ver menos</button>}
+    </div>}
+  </>;
 }
 
 export function PlayerStatisticsCard({ playerId, compact = false }: { playerId: string; compact?: boolean }) {
