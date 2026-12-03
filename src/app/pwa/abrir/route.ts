@@ -20,8 +20,7 @@ export function GET() {
   <meta name="theme-color" content="#171717">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/favicon.ico">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
   <title>Racha Fortalaka</title>
   <style>body{margin:0;background:#171717}${openingCss}</style>
 </head>

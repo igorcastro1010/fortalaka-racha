@@ -16,8 +16,6 @@ const nextConfig: NextConfig = {
       { key: 'Service-Worker-Allowed', value: '/' },
       { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self'; object-src 'none'" },
       { key: 'X-Content-Type-Options', value: 'nosniff' },
-    ] }, { source: '/manifest.webmanifest', headers: [
-      { key: 'Cache-Control', value: 'no-store' },
     ] }];
   },
 };

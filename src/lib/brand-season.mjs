@@ -32,22 +32,3 @@ export function nextChristmasChange(date) {
   }
   return after;
 }
-
-/**
- * @param {string} file
- * @param {Date} [date]
- */
-export function seasonalIconPath(file, date = new Date()) {
-  return `/pwa/${isChristmasSeason(date) ? 'natal-v2-' : ''}${file}`;
-}
-
-/**
- * @param {'apple-touch-icon.png' | 'favicon.ico'} file
- * @param {Date} [date]
- */
-export function seasonalIconRedirect(file, date = new Date()) {
-  return new Response(null, {
-    status: 307,
-    headers: { Location: seasonalIconPath(file, date), 'Cache-Control': 'no-store' },
-  });
-}

@@ -6,7 +6,8 @@
       "codex/redesenha-gestao-racha": false,
       "codex/redesenha-resultados": false,
       "codex/compacta-ranking": false,
-      "codex/natal-fortalaka": false
+      "codex/natal-fortalaka": false,
+      "codex/icone-pwa-padrao": false
     }
   }
 }

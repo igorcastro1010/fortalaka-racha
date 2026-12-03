@@ -22,8 +22,8 @@ export const metadata: Metadata = {
   applicationName: "Racha Fortalaka",
   appleWebApp: { capable: true, title: "FORTALAKA", statusBarStyle: "default" },
   icons: {
-    icon: [{ url: "/favicon.ico", sizes: "any" }],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/pwa/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
