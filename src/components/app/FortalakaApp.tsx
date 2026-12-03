@@ -25,6 +25,7 @@ import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { setMemorySession } from '@/lib/live/cache';
 import { readMatchesView } from '@/lib/live/reads';
 import { LogoMark } from "@/components/brand/LogoMark";
+import { ChristmasHat } from "@/components/brand/ChristmasHat";
 import { ViewTabs } from "@/components/ui/ViewTabs";
 import { AppIcon, ScreenTitle, type IconMotion } from "@/components/ui/AppIcon";
 import { RachaScreen } from "@/components/rounds/RachaScreen";
@@ -136,7 +137,10 @@ function AppHeader({ profile, onOpenProfile }: { profile: Profile; onOpenProfile
   return (
     <header className="mb-6 flex min-h-16 items-center justify-between gap-3 border-b border-zinc-200 pb-4">
       <div className="flex items-center gap-3">
-        <LogoMark size="header" />
+        <div className="relative shrink-0">
+          <LogoMark size="header" />
+          <ChristmasHat />
+        </div>
         <div>
           <p className="text-xs font-bold uppercase text-red-700">Racha</p>
           <h1 className="text-[23px] font-black uppercase leading-none">Fortalaka</h1>
