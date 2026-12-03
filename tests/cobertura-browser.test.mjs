@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+const deps=process.argv[2], port='3043', origin='http://127.0.0.1:'+port;
+const {chromium}=createRequire(resolve(deps,'package.json'))('playwright');
+const fixture=spawn(process.execPath,['tests/preview-sorteio.mjs',deps,deps,'--app','--payments'],{env:{...process.env,FORTALAKA_TEST_PORT:port},stdio:['ignore','pipe','inherit']});
+let browser;
+try {
+ await new Promise((ready,fail)=>{fixture.stdout.on('data',chunk=>{if(String(chunk).includes('Validação isolada:')) ready();});fixture.once('exit',code=>fail(Error('Fixture saiu: '+code)));fixture.once('error',fail);});
+ async function api(input){const response=await fetch(origin+'/api',{method:'POST',body:JSON.stringify({...input,role:'organizador'})});const result=await response.json();if(result.error)throw Error(result.error.message);return result.data;}
+ const rpc=(name,args={})=>api({kind:'rpc',name,args});
+ let state=await rpc('ler_times_rodada');const round=state.roundId;
+ await rpc('alterar_estado_rodada',{p_racha:round,p_estado:'lista_fechada'});
+ state=await rpc('ler_times_rodada');
+ const parts=state.fieldPlayers;
+ const draw=[0,1].map(i=>({numero:i+1,nome:'Time '+(i+1),jogadores:parts.slice(i*5,i*5+5).map(p=>p.id)}));
+ await rpc('salvar_rascunho_times',{p_racha:round,p_versao:state.version,p_times:draw});
+ state=await rpc('ler_times_rodada');
+ await rpc('confirmar_rascunho_times',{p_racha:round,p_versao:state.version});
+ state=await rpc('ler_times_rodada');
+ await rpc('criar_partida',{p_racha:round,p_time_a:state.teams[0].id,p_time_b:state.teams[1].id});
+ browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:390,height:844}});
+ await page.goto(origin);
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Resultados'}).click();
+ await page.getByRole('button',{name:'LANÇAR PLACAR E EVENTOS'}).click();
+ await page.getByText('Cobrir jogador ausente',{exact:true}).click();
+ const absent=state.teams[1].players[0], substitute=state.teams[0].players[0];
+ await page.getByLabel('Quem faltou').selectOption(absent.jogadorId);
+ await page.getByLabel('Quem vai cobrir').selectOption(substitute.jogadorId);
+ await page.getByRole('button',{name:'Registrar cobertura'}).click();
+ await page.getByText('Cobertura registrada para o restante do racha.').waitFor();
+ const read=await rpc('ler_partidas_rodada',{p_racha:round});
+ const match=read.partidas[0];
+ assert.equal(match.jogadores.find(p=>p.jogador_id===absent.jogadorId).participou,false);
+ assert.equal(match.jogadores.find(p=>p.jogador_id===substitute.jogadorId).time_id,state.teams[0].id);
+ assert.equal(await page.getByRole('button',{name:'Finalizar partida',exact:true}).isDisabled(),true);
+ for(let i=0;i<2;i++){
+  await page.getByRole('button',{name:'Gol de Time 1'}).click();
+  await page.getByRole('button',{name:'Só ajustar placar'}).click();
+  if(i===0) await page.getByRole('status').filter({hasText:'Placar de Time 1 atualizado.'}).waitFor();
+ }
+ const limit=page.getByRole('dialog',{name:/atingiu 2 gols/});
+ await limit.waitFor();
+ assert.equal(await limit.getByRole('button',{name:'FINALIZAR',exact:true}).isDisabled(),true);
+ await limit.getByRole('button',{name:'CONTINUAR'}).click();
+ const participants=await api({kind:'table',table:'racha_participantes',op:'select',filters:[['racha_id',round]]});
+ const alternate=participants.find(p=>p.tipo==='suplente'&&p.status==='confirmado');
+ await page.getByLabel('Substituto para este confronto').selectOption(alternate.jogador_id);
+ await page.getByRole('button',{name:'Confirmar substituto deste confronto'}).click();
+ await page.getByText('Substituto deste confronto confirmado.').waitFor();
+ const after=(await rpc('ler_partidas_rodada',{p_racha:round})).partidas[0];
+ assert.equal(after.jogadores.find(p=>p.jogador_id===alternate.jogador_id).time_id,state.teams[1].id);
+ assert.equal(after.jogadores.find(p=>p.jogador_id===substitute.jogadorId).time_id,state.teams[0].id);
+ await page.getByRole('button',{name:'Encerrar cobertura'}).click();
+ await page.getByText('Cobertura encerrada para as próximas partidas.').waitFor();
+ assert.equal((await rpc('ler_coberturas_rodada',{p_racha:round})).length,0);
+ console.log('PASS: cobertura na súmula, confronto direto e encerramento no banco isolado');
+} finally {await browser?.close();fixture.kill();}

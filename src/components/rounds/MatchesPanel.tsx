@@ -41,6 +41,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
   const [teamB, setTeamB] = useState("");
   const [draft, setDraft] = useState<Match | null>(null);
   const [penaltyWinner, setPenaltyWinner] = useState("");
+  const [coveragePending, setCoveragePending] = useState(false);
   useEffect(() => { onEditingChange?.(Boolean(draft) || busy); }, [draft, busy, onEditingChange]);
   useLiveRefresh(async (isCurrent, signal) => {
     const request = ++readSequence.current;
@@ -131,6 +132,11 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
 
   async function save(status: Match["status"], confirmed = false) {
     if (!draft || !organizer || busy || saving.current) return;
+    if (status === "finalizada" && coveragePending) {
+      setGoalLimitTeam(null);
+      setError("Escolha o substituto para este confronto antes de finalizar.");
+      return;
+    }
     if (![draft.placarA, draft.placarB].every(n => Number.isSafeInteger(n) && n >= 0)) {
       setError("Informe placares inteiros maiores ou iguais a zero.");
       return;
@@ -217,7 +223,8 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
     </div>}
     <dialog ref={goalDialog} aria-labelledby="goal-limit-title" onCancel={event => { event.preventDefault(); if (!busy) setGoalLimitTeam(null); }} className="fk-sheet fixed inset-x-0 bottom-0 top-auto m-auto w-full max-w-[430px] rounded-t-lg bg-white p-5 shadow-2xl backdrop:bg-black/50 sm:inset-0 sm:w-[calc(100%-32px)] sm:max-w-sm sm:rounded-lg">
       <h3 id="goal-limit-title" className="text-xl font-black">{goalLimitTeam} atingiu 2 gols.</h3><p className="mt-3 text-sm text-zinc-600">Finalizar partida?</p>
-      <div className="mt-4 grid grid-cols-2 gap-2"><button disabled={busy} onClick={() => setGoalLimitTeam(null)} className={button}>CONTINUAR</button><button disabled={busy} onClick={() => save("finalizada", true)} className="min-h-12 rounded-lg bg-red-600 text-xs font-black text-white disabled:opacity-50">FINALIZAR</button></div>
+      <div className="mt-4 grid grid-cols-2 gap-2"><button disabled={busy} onClick={() => setGoalLimitTeam(null)} className={button}>CONTINUAR</button><button disabled={busy || coveragePending} onClick={() => save("finalizada", true)} className="min-h-12 rounded-lg bg-red-600 text-xs font-black text-white disabled:opacity-50">FINALIZAR</button></div>
+      {coveragePending && <p className="mt-3 text-sm font-bold text-red-700">Escolha o substituto para este confronto antes de finalizar.</p>}
       {error && <p role="alert" className="mt-3 text-sm font-bold text-red-700">{error}</p>}
     </dialog>
 
@@ -259,7 +266,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
       {organizer && <button disabled={busy} onClick={() => editMatch(match)} className={`${button} mt-2 w-full`}>{match.status === "finalizada" ? "Editar resultado" : "Editar partida"}</button>}
     </article>)}</details>}
 
-    {activeView === "live" && organizer && draft && <LiveMatchScoring key={draft.id} match={draft} roundId={roundId} disabled={busy} roundClosed={currentStatus === "finalizado"} penaltyRequired={needsPenalties} penaltyWinner={penaltyWinner} onPenaltyWinner={setPenaltyWinner} onSaved={data => { setState(data); setDraft(data.partidas.find(item => item.id === draft.id && item.status === draft.status) ?? null); setError(""); }} onFinish={() => void save("finalizada")} onClose={() => { setDraft(null); if (draft.status !== "aberta") { setView("history"); setHistoryMatchesExpanded(true); } }} onCancel={() => void save("cancelada")} onGoalLimit={setGoalLimitTeam} />}
+    {activeView === "live" && organizer && draft && <LiveMatchScoring key={draft.id} match={draft} roundId={roundId} disabled={busy} roundClosed={currentStatus === "finalizado"} penaltyRequired={needsPenalties} penaltyWinner={penaltyWinner} coveragePending={coveragePending} onCoveragePending={setCoveragePending} onPenaltyWinner={setPenaltyWinner} onSaved={data => { setState(data); setDraft(data.partidas.find(item => item.id === draft.id && item.status === draft.status) ?? null); setError(""); }} onFinish={() => void save("finalizada")} onClose={() => { setDraft(null); setCoveragePending(false); if (draft.status !== "aberta") { setView("history"); setHistoryMatchesExpanded(true); } }} onCancel={() => void save("cancelada")} onGoalLimit={setGoalLimitTeam} />}
   </section></>;
 }
 

@@ -66,6 +66,7 @@ if(process.argv.includes('--payments')) {
  await db.exec(readFileSync('supabase/penalidades-administracao.sql','utf8'));
  await db.exec(readFileSync('supabase/penalidades-isencao.sql','utf8'));
 }
+await db.exec(readFileSync('supabase/migrations/20261203040013_cobertura_jogador.sql','utf8'));
 const client=join(output,'client.ts');
 writeFileSync(client,`
 import {createFixtureClient} from ${JSON.stringify(resolve('tests/fixture-client.mjs'))};
@@ -104,6 +105,7 @@ async function api(input){
    const specs={inscricao_rodada:['p_racha','p_tipo','p_entrar'],criar_proxima_partida:['p_racha','p_versao'],medias_jogador:['p_jogador'],ler_avaliacoes_atual:['p_racha'],ler_progresso_avaliacoes:['p_racha'],alterar_avaliacoes_rodada:['p_racha','p_abertas'],salvar_avaliacao:['p_racha','p_avaliado','p_passe','p_chute','p_velocidade','p_defesa','p_fisico'],finalizar_rodada:['p_racha'],ler_estatisticas_jogadores:['p_jogador'],ler_partidas_rodada:['p_racha'],criar_partida:['p_racha','p_time_a','p_time_b'],salvar_partida:['p_partida','p_versao','p_placar_a','p_placar_b','p_status','p_jogadores'],ler_times_rodada:[],avatars_da_rodada:['p_racha'],alterar_estado_rodada:['p_racha','p_estado'],salvar_rascunho_times:['p_racha','p_versao','p_times'],confirmar_rascunho_times:['p_racha','p_versao']};
    Object.assign(specs,{salvar_partida_com_desempate:['p_partida','p_versao','p_placar_a','p_placar_b','p_status','p_jogadores','p_vencedor_penaltis'],ler_pendencias_avaliacoes:['p_racha']});
    specs.ler_evolucao_jogador=['p_jogador','p_secao','p_pagina'];
+   Object.assign(specs,{ler_coberturas_rodada:['p_racha'],registrar_cobertura_rodada:['p_racha','p_ausente','p_substituto','p_versao_partida'],encerrar_cobertura_rodada:['p_racha','p_cobertura'],registrar_cobertura_confronto:['p_partida','p_ausente','p_substituto','p_versao']});
    if(process.argv.includes('--payments')) specs.ler_cobrancas_penalidades_rodada=['p_racha'];
    if(process.argv.includes('--payments')) Object.assign(specs,{precisa_reaceitar_penalidades:['p_racha'],ler_painel_penalidades:[],configurar_penalidade_com_motivo:['p_centavos','p_motivo'],isentar_penalidade:['p_id','p_motivo'],ler_historico_penalidade:['p_id'],ler_pendencias_presenca:['p_racha'],ler_presencas_rodada:['p_racha'],registrar_presenca:['p_racha','p_jogador','p_presente','p_avaliacoes_esperadas']});
    if(process.argv.includes('--payments')) Object.assign(specs,{inscricao_rodada:['p_racha','p_tipo','p_entrar','p_forma_pagamento'],alterar_forma_pagamento:['p_participante','p_forma_pagamento'],atualizar_pagamento:['p_participante','p_status','p_valor'],consultar_penalidades_inscricao:['p_racha'],aceitar_penalidades_e_inscrever:['p_racha','p_forma_pagamento','p_aceito','p_total_centavos','p_penalidades']});

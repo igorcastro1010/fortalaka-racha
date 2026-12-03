@@ -13,6 +13,24 @@ export type PlayerStatistics = {
   quantidade_avaliacoes: number;
 };
 export type MatchPlayer = { jogador_id: string; nome: string; avatar_url: string | null; time_id: string; participou: boolean; gols: number; assistencias: number };
+export type Coverage = { id: string; ausenteId: string; ausente: string; substituto: string; timeCoberto: string; timeOriginal: string; timeCobertoId: string; timeOriginalId: string; confrontoSubstituto: string | null };
+export async function registerMatchCoverage(matchId: string, absent: string, replacement: string, version: number) {
+  const { error } = await createClient().rpc("registrar_cobertura_confronto", { p_partida: matchId, p_ausente: absent, p_substituto: replacement, p_versao: version });
+  check(error);
+}
+export async function getRoundCoverages(roundId: string): Promise<Coverage[]> {
+  const { data, error } = await createClient().rpc("ler_coberturas_rodada", { p_racha: roundId });
+  check(error);
+  return (data ?? []) as Coverage[];
+}
+export async function registerCoverage(roundId: string, absent: string, replacement: string, version: number) {
+  const { error } = await createClient().rpc("registrar_cobertura_rodada", { p_racha: roundId, p_ausente: absent, p_substituto: replacement, p_versao_partida: version });
+  check(error);
+}
+export async function endCoverage(roundId: string, id: string) {
+  const { error } = await createClient().rpc("encerrar_cobertura_rodada", { p_racha: roundId, p_cobertura: id });
+  check(error);
+}
 export type Match = {
   id: string;
   versao: number;

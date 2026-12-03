@@ -7,12 +7,14 @@ import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { ViewTabs } from "@/components/ui/ViewTabs";
 import { getRoundMatches, saveMatch, type Match, type MatchesState } from "@/lib/matches/repository";
 import { GoalPicker } from './GoalPicker';
+import { MatchCoverage } from './MatchCoverage';
 
-export function LiveMatchScoring({ match, roundId, disabled, roundClosed, onSaved, onFinish, onClose, onCancel, onGoalLimit, penaltyRequired, penaltyWinner, onPenaltyWinner }: {
+export function LiveMatchScoring({ match, roundId, disabled, roundClosed, onSaved, onFinish, onClose, onCancel, onGoalLimit, penaltyRequired, penaltyWinner, onPenaltyWinner, coveragePending, onCoveragePending }: {
   match: Match; roundId: string; disabled: boolean; roundClosed: boolean;
   onSaved: (state: MatchesState) => void; onFinish: () => void; onClose: () => void; onCancel: () => void;
   onGoalLimit: (name: string) => void;
   penaltyRequired: boolean; penaltyWinner: string; onPenaltyWinner: (id: string) => void;
+  coveragePending: boolean; onCoveragePending: (pending: boolean) => void;
 }) {
   const [team, setTeam] = useState(match.timeAId);
   const [busy, setBusy] = useState(false);
@@ -106,7 +108,9 @@ export function LiveMatchScoring({ match, roundId, disabled, roundClosed, onSave
     {busy && <p role="status" className="text-sm font-semibold">Salvando lançamento...</p>}
     {error && <div role="alert" className="space-y-2 border-l-2 border-red-600 p-3 text-sm"><p>{error}</p><button disabled={busy} onClick={() => void reload()} className="min-h-11 font-bold underline">Atualizar partida</button></div>}
     {notice && !error && <div className="flex items-center gap-2 bg-emerald-50 p-3 text-emerald-900"><Check size={18} className="shrink-0" /><p role="status" className="min-w-0 flex-1 break-words text-sm">{notice}</p>{undo && undo.version === match.versao && <button disabled={blocked} onClick={() => void persist({ ...undo.before, versao: match.versao }, "Último lançamento desfeito.", true)} className="flex min-h-11 shrink-0 items-center gap-1 text-xs font-bold" title="Desfazer último lançamento"><Undo2 size={18} />Desfazer</button>}</div>}
-    {match.status === "aberta" && !roundClosed && <button disabled={blocked} onClick={onFinish} className="fk-primary min-h-12 w-full bg-red-700 px-3 text-sm font-black uppercase text-white disabled:opacity-40">Finalizar partida</button>}
+    {match.status === "aberta" && !roundClosed && <button disabled={blocked || coveragePending} onClick={onFinish} className="fk-primary min-h-12 w-full bg-red-700 px-3 text-sm font-black uppercase text-white disabled:opacity-40">Finalizar partida</button>}
+    {coveragePending && <p role="status" className="text-sm font-bold text-red-700">Escolha o substituto para este confronto antes de finalizar.</p>}
+    {live && <MatchCoverage roundId={roundId} match={match} disabled={blocked} onSaved={onSaved} onPendingChange={onCoveragePending} />}
     <details open={live ? undefined : true} className="border-y border-zinc-200 py-2">
     <summary className="min-h-11 cursor-pointer content-center text-sm font-bold">Corrigir placar e registros</summary>
     {live && <div className="grid grid-cols-2 gap-3 border-b border-zinc-200 py-3">{teams.map(item => <div key={item.id} className="min-w-0"><p className="mb-2 break-words text-sm font-bold">{item.label}</p><div className="flex gap-2"><button disabled={blocked || match[item.score] === 0} title="Diminuir somente placar" aria-label={`Diminuir placar de ${item.label}`} onClick={() => void persist({ ...match, [item.score]: match[item.score] - 1 }, 'Placar atualizado. Registros individuais mantidos.')} className="flex h-11 w-11 items-center justify-center rounded border border-zinc-300 disabled:opacity-40"><Minus size={18} /></button><button disabled={blocked} title="Aumentar somente placar" aria-label={`Aumentar placar de ${item.label}`} onClick={() => void persist({ ...match, [item.score]: match[item.score] + 1 }, 'Placar atualizado. Registros individuais mantidos.')} className="flex h-11 w-11 items-center justify-center rounded border border-zinc-300 disabled:opacity-40"><Plus size={18} /></button></div></div>)}</div>}
