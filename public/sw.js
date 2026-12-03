@@ -1,17 +1,25 @@
 'use strict';
 
-// Incrementar ao mudar a página offline ou qualquer asset desta lista.
-const CACHE = 'fortalaka-pwa-v3';
+// Incrementar quando mudar a página offline ou a lista de recursos públicos.
+const CACHE = 'fortalaka-pwa-v4';
 const PUBLIC_ASSETS = [
   '/offline.html', '/pwa/offline.js', '/fortalaka-escudo.jpeg',
   '/pwa/icon-192.png', '/pwa/icon-512.png', '/pwa/maskable-192.png',
   '/pwa/maskable-512.png', '/pwa/apple-touch-icon.png',
+];
+// Os ícones sazonais entram no cache quando solicitados, sem pesar na instalação.
+const OPTIONAL_ASSETS = [
+  '/pwa/favicon.ico', '/pwa/natal-v1-favicon.ico', '/pwa/natal-v1-hat.png',
+  '/pwa/natal-v1-icon-192.png', '/pwa/natal-v1-icon-512.png',
+  '/pwa/natal-v1-maskable-192.png', '/pwa/natal-v1-maskable-512.png',
+  '/pwa/natal-v1-apple-touch-icon.png',
 ];
 
 function validAsset(response, path) {
   if (!response.ok || response.redirected || response.type !== 'basic') return false;
   const type = response.headers.get('Content-Type') || '';
   if (path.endsWith('.png')) return type.startsWith('image/png');
+  if (path.endsWith('.ico')) return /^image\/(x-icon|vnd\.microsoft\.icon)\b/.test(type);
   if (path.endsWith('.jpeg')) return type.startsWith('image/jpeg');
   if (path.endsWith('.js')) return /^(application|text)\/javascript/.test(type);
   return path === '/offline.html' && type.startsWith('text/html');
@@ -60,7 +68,7 @@ self.addEventListener('fetch', event => {
     return;
   }
   // Sem RSC, API, Supabase, avatares privados, JS/CSS do app ou URLs com query.
-  if (url.search || !PUBLIC_ASSETS.includes(url.pathname)) return;
+  if (url.search || (!PUBLIC_ASSETS.includes(url.pathname) && !OPTIONAL_ASSETS.includes(url.pathname))) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const saved = await cache.match(url.pathname);

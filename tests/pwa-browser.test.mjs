@@ -20,10 +20,10 @@ const server=createServer((req,res)=>{
  if(path==='/sw.js'){res.setHeader('Content-Type','application/javascript');res.setHeader('Cache-Control','no-store');res.end(readFileSync('public/sw.js','utf8').replace(/fortalaka-pwa-v\d+/,'fortalaka-pwa-test-'+version));return;}
  if(path==='/manifest.webmanifest'){res.setHeader('Content-Type','application/manifest+json');res.end(JSON.stringify(manifest()));return;}
  const assets=['/offline.html','/fortalaka-escudo.jpeg',...readdirSync('public/pwa').map(n=>'/pwa/'+n)];
- if(assets.includes(path)){assetCredentials.push(req.headers.cookie||'');res.setHeader('Content-Type',path.endsWith('.png')?'image/png':path.endsWith('.jpeg')?'image/jpeg':path.endsWith('.js')?'application/javascript':'text/html; charset=utf-8');res.end(readFileSync('public'+path));return;}
+ if(assets.includes(path)){assetCredentials.push(req.headers.cookie||'');res.setHeader('Content-Type',path.endsWith('.png')?'image/png':path.endsWith('.ico')?'image/x-icon':path.endsWith('.jpeg')?'image/jpeg':path.endsWith('.js')?'application/javascript':'text/html; charset=utf-8');res.end(readFileSync('public'+path));return;}
  if(path==='/client.js'){res.setHeader('Content-Type','application/javascript');res.end(readFileSync(join(dir,'client.js')));return;}
  if(path==='/client.css'){res.setHeader('Content-Type','text/css');res.end(css);return;}
- if(path==='/favicon.ico'){res.setHeader('Content-Type','image/x-icon');res.end(readFileSync('src/app/favicon.ico'));return;}
+ if(path==='/favicon.ico'){res.setHeader('Content-Type','image/x-icon');res.end(readFileSync('public/pwa/favicon.ico'));return;}
  res.setHeader('Cache-Control','private, no-store');res.setHeader('Content-Type','text/html; charset=utf-8');
  res.end(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/client.css"><title>PWA local fictícia</title></head><body><div id="pwa"></div><main style="padding:24px"><h1>${path==='/private'&&authenticated?'DADO PRIVADO FICTÍCIO':'Login fictício'}</h1><a href="/private">Home fictícia</a></main><script defer src="/client.js"></script></body></html>`);
 });
@@ -79,7 +79,16 @@ else {
   await other.getByRole('button',{name:'Atualizar e recarregar'}).waitFor();
   const otherReload=other.waitForEvent('load');await other.getByRole('button',{name:'Atualizar e recarregar'}).click();await otherReload;
   assert.equal(await other.getByRole('textbox',{name:'Rascunho local'}).count(),0);await other.close();
+  const seasonalAssets=await page.evaluate(async()=>{
+    const icons=['/pwa/natal-v1-hat.png','/pwa/natal-v1-favicon.ico'];
+    const before=await Promise.all(icons.map(async path=>Boolean(await caches.match(path))));
+    await Promise.all(icons.map(path=>fetch(path)));
+    const after=await Promise.all(icons.map(async path=>Boolean(await caches.match(path))));
+    return {before,after};
+  });
+  assert.deepEqual(seasonalAssets,{before:[false,false],after:[true,true]});
   await context.setOffline(true);await page.goto(url+'/private');await page.getByRole('heading',{name:'Você está sem conexão.'}).waitFor();assert.equal(await page.getByText('DADO PRIVADO FICTÍCIO',{exact:true}).count(),0);
+  assert(await page.evaluate(async()=> (await fetch('/pwa/natal-v1-hat.png')).ok));
   for(const [width,height] of [[360,800],[375,812],[390,844],[430,932],[1280,900]]){await page.setViewportSize({width,height});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
   await context.setOffline(false);await page.getByText(/Conexão restaurada/).waitFor();await page.getByRole('button',{name:'TENTAR NOVAMENTE'}).click();await page.getByText('DADO PRIVADO FICTÍCIO',{exact:true}).waitFor();
   await page.request.post(url+'/test/logout');await page.reload();await page.getByText('Login fictício',{exact:true}).waitFor();
