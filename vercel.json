@@ -3,7 +3,8 @@
     "deploymentEnabled": {
       "codex/penalidades-homologacao": false,
       "codex/compacta-topo-racha": false,
-      "codex/redesenha-gestao-racha": false
+      "codex/redesenha-gestao-racha": false,
+      "codex/redesenha-resultados": false
     }
   }
 }
