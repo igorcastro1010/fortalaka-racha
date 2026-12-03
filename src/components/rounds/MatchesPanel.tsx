@@ -3,9 +3,9 @@
 import { logError } from "@/lib/logger";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createMatch, createNextMatch, getRoundMatches, saveMatch, type Match, type MatchesState } from "@/lib/matches/repository";
-import { Activity as ActivityIcon, History, ListChecks, Trophy } from "lucide-react";
+import { Activity as ActivityIcon, ChartNoAxesCombined, History, Users } from "lucide-react";
 import { DisclosureSummary } from "@/components/ui/AppIcon";
-import { EmptyState, LoadingCards } from "@/components/ui/ScreenState";
+import { LoadingCards } from "@/components/ui/ScreenState";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { PostRoundSummary } from "@/components/results/PostRoundSummary";
 import { RoundHistory } from "@/components/results/RoundHistory";
@@ -14,10 +14,14 @@ import { useConfirmation } from "@/components/ui/useConfirmation";
 import { useLiveRefresh } from '@/components/live/useLiveRefresh';
 import { readMatchesView } from '@/lib/live/reads';
 import { LiveMatchScoring } from './LiveMatchScoring';
+import { ResultsEmpty, ResultsNumber, ResultsRefresh, ResultsRoundCard } from "@/components/results/ResultsVisuals";
+import type { RoundDetails } from "@/lib/rounds/repository";
 
 const button = "fk-secondary min-h-11 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-bold disabled:opacity-50";
 
-export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null, onFinalizedCountChange, onRoundStarted, onHistoryViewChange, onEditingChange, showRoundHistory = true, initialView = "auto" }: {
+export function MatchesPanel({ round, roundId, organizer, roundStatus, roundDate = null, onOpenTeams, onFinalizedCountChange, onRoundStarted, onHistoryViewChange, onEditingChange, showRoundHistory = true, initialView = "auto" }: {
+  round?: RoundDetails;
+  onOpenTeams?: () => void;
   roundId: string;
   organizer: boolean;
   roundStatus: string;
@@ -34,6 +38,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const saving = useRef(false);
   const readSequence = useRef(0);
   const { confirm, confirmationDialog } = useConfirmation();
@@ -95,10 +100,10 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
   async function refreshMatches() {
     if (busy || draft) return;
     ++readSequence.current;
-    setBusy(true); setError("");
+    setBusy(true); setRefreshing(true); setError("");
     try { setState(await getRoundMatches(roundId)); }
     catch (e) { logError("Falha ao atualizar partidas", e); setError("Não foi possível atualizar as partidas. Tente novamente."); }
-    finally { setBusy(false); }
+    finally { setRefreshing(false); setBusy(false); }
   }
 
   async function create(next = false) {
@@ -189,27 +194,30 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
     setMessage("");
   }
 
+  const emptyLive = activeView === "live" && !loading && !error && !state.partidas.length;
+  const refresh = <ResultsRefresh loading={refreshing} disabled={busy || loading} onClick={() => void refreshMatches()} />;
+  const teamsReady = currentStatus === "times_confirmados" || currentStatus === "em_andamento";
   return <>
     {confirmationDialog}
-    {!historicalEdit && <ViewTabs label="Visão das partidas" value={activeView} onChange={next => { setView(next); onHistoryViewChange?.(next === "history"); }} items={[{ id: "live", label: "Ao vivo", icon: ActivityIcon }, { id: "history", label: "Histórico", icon: History }, { id: "summary", label: "Resumo", icon: ListChecks }]} />}
+    {round && !historicalEdit && activeView !== "history" && <ResultsRoundCard round={round}
+      status={state.roundStatus ?? round.status} matches={state.partidas} queue={waiting.length} ready={!loading && !error} />}
+    {!historicalEdit && <ViewTabs className="fk-results-tabs" label="Visão das partidas" value={activeView} onChange={next => { setView(next); onHistoryViewChange?.(next === "history"); }} items={[{ id: "live", label: "Ao vivo", icon: ActivityIcon }, { id: "history", label: "Histórico", icon: History }, { id: "summary", label: "Resumo", icon: ChartNoAxesCombined }]} />}
     {historicalEdit ? <>
       <button className={button} onClick={() => { setHistoricalEdit(null); setHistoryDetailOpen(false); }}>Voltar às rodadas</button>
       <MatchesPanel key={historicalEdit.id} roundId={historicalEdit.id} roundDate={historicalEdit.date} organizer={organizer} roundStatus="finalizado" showRoundHistory={false} initialView="history" />
-    </> : showRoundHistory && <div hidden={activeView !== "history"}><RoundHistory active={activeView === "history"} onDetailChange={setHistoryDetailOpen} onEditRound={organizer ? (id, date) => setHistoricalEdit({ id, date }) : undefined} /></div>}
-    <section hidden={Boolean(historicalEdit) || (activeView === "history" && historyDetailOpen)} className="fk-section flex flex-col gap-4" aria-label="Partidas da rodada">
-
-    {activeView !== "history" && !loading && !error && state.partidas.length > 0 && <p className="text-xs font-bold text-zinc-500">{state.partidas.length} partidas · {state.partidas.filter(match => match.status === "finalizada").length} finalizadas</p>}
+    </> : showRoundHistory && <div hidden={activeView !== "history"} className="fk-results-pane"><RoundHistory active={activeView === "history"} onDetailChange={setHistoryDetailOpen} onEditRound={organizer ? (id, date) => setHistoricalEdit({ id, date }) : undefined} /></div>}
+    <section hidden={Boolean(historicalEdit) || (activeView === "history" && historyDetailOpen)} className="flex flex-col gap-2.5" aria-label="Partidas da rodada">
 
     {loading && <LoadingCards label="Carregando partidas..." />}
-    {error && <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700"><p>{error}</p><button className={`${button} mt-2`} disabled={busy} onClick={refreshMatches}>Atualizar partidas</button></div>}
+    {error && <div role="alert" className="space-y-2 rounded-lg bg-red-50 p-3 text-sm text-red-700"><p>{error}</p>{!draft && refresh}</div>}
     {message && <p role="status" className="border-l-2 border-red-600 py-2 pl-3 text-sm text-zinc-800">{message}</p>}
-    {activeView === "live" && !draft && (state.fila || currentMatch) && (["times_confirmados", "em_andamento", "finalizado"].includes(currentStatus)) && !loading && !error && <div className="space-y-4 rounded-lg bg-neutral-950 p-4 text-white">
+    {activeView === "live" && !draft && (state.fila || currentMatch) && (["times_confirmados", "em_andamento", "finalizado"].includes(currentStatus)) && !loading && !error && <div className="fk-results-pane space-y-2.5 rounded-2xl bg-neutral-950 p-3.5 text-white">
       <p className="text-xs font-black uppercase text-red-400">{currentMatch ? "EM CAMPO" : currentStatus === "finalizado" ? "FILA PRESERVADA" : "PRÓXIMA PARTIDA"}</p>
       {currentMatch ? <>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center">
-          <div className="min-w-0"><p className="break-words text-xs font-bold text-zinc-300">{currentMatch.timeA}</p><p className="mt-2 text-6xl font-black tabular-nums">{currentMatch.placarA}</p></div>
+          <div className="min-w-0"><p className="break-words text-xs font-bold text-zinc-300">{currentMatch.timeA}</p><p className="text-5xl font-black tabular-nums" aria-live="polite"><ResultsNumber value={currentMatch.placarA} /></p></div>
           <span className="text-lg font-bold text-zinc-500">×</span>
-          <div className="min-w-0"><p className="break-words text-xs font-bold text-zinc-300">{currentMatch.timeB}</p><p className="mt-2 text-6xl font-black tabular-nums">{currentMatch.placarB}</p></div>
+          <div className="min-w-0"><p className="break-words text-xs font-bold text-zinc-300">{currentMatch.timeB}</p><p className="text-5xl font-black tabular-nums" aria-live="polite"><ResultsNumber value={currentMatch.placarB} /></p></div>
         </div>
         {organizer && <button disabled={busy} onClick={() => editMatch(currentMatch)} className="min-h-12 w-full rounded-lg bg-red-600 px-3 text-xs font-black disabled:opacity-50">LANÇAR PLACAR E EVENTOS</button>}
       </> : <p className="break-words text-center text-lg font-black">{state.fila?.order.slice(0, 2).map(teamName).join(" x ") || "Confirme os times"}</p>}
@@ -228,7 +236,7 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
       {error && <p role="alert" className="mt-3 text-sm font-bold text-red-700">{error}</p>}
     </dialog>
 
-    {!draft && activeView !== "history" && <button disabled={busy || loading} onClick={refreshMatches} className={`${button} order-4`}>ATUALIZAR PARTIDAS E FILA</button>}
+    {!draft && !error && !emptyLive && activeView !== "history" && <div className="order-4 grid">{refresh}</div>}
 
     {activeView === "live" && canCreate && !currentMatch && !draft && !loading && state.times.length >= 2 && <details className="order-3 border-y border-zinc-200 py-2">
       <DisclosureSummary className="min-h-11 cursor-pointer content-center text-center text-xs font-black">ESCOLHER CONFRONTO MANUALMENTE</DisclosureSummary>
@@ -244,9 +252,15 @@ export function MatchesPanel({ roundId, organizer, roundStatus, roundDate = null
       </div>
     </details>}
 
-    {activeView === "live" && !loading && !error && !state.partidas.length && <EmptyState icon={Trophy} title="Nenhuma partida ainda" description={organizer && state.times.length < 2 ? "Confirme os times para começar. Quando o racha começar, os resultados aparecem aqui." : "Quando o racha começar, os resultados aparecem aqui."} />}
-    {activeView === "summary" && currentStatus !== "finalizado" && !loading && <EmptyState icon={Trophy} title="Resumo após o apito final" description="O resumo estará disponível quando o racha for finalizado." />}
-    {currentStatus === "finalizado" && !loading && !error && !busy && !draft && <div hidden={activeView !== "summary"}><PostRoundSummary roundId={roundId} date={roundDate} matches={state.partidas} /></div>}
+    {emptyLive && <ResultsEmpty title={currentStatus === "finalizado" ? "Nenhuma partida registrada" : undefined} actions={<>
+      {onOpenTeams && <button type="button" className="fk-primary min-w-0 px-2 text-sm" onClick={onOpenTeams}><Users size={16} className="shrink-0" aria-hidden="true" />Ver times</button>}
+      {refresh}
+    </>}>{currentStatus === "finalizado" ? "A rodada foi encerrada sem partidas." : <>
+      {organizer && !teamsReady && <span className="block">Confirme os times para iniciar o racha.</span>}
+      Assim que a primeira partida começar, os resultados aparecerão aqui.
+    </>}</ResultsEmpty>}
+    {activeView === "summary" && currentStatus !== "finalizado" && !loading && !error && <ResultsEmpty title="Resumo após o apito final">O resumo estará disponível quando o racha for finalizado.</ResultsEmpty>}
+    {currentStatus === "finalizado" && !loading && !error && !busy && !draft && <div hidden={activeView !== "summary"} className="fk-results-pane"><PostRoundSummary roundId={roundId} date={roundDate} matches={state.partidas} showHeader={!round} /></div>}
     {organizer && currentStatus === "finalizado" && activeView === "summary" && <button className={button} onClick={() => { setView("history"); setHistoryMatchesExpanded(true); onHistoryViewChange?.(true); }}>Editar resultados da rodada</button>}
 
     {activeView === "history" && state.partidas.some(match => match.status !== "aberta") && <details open={historyMatchesExpanded} onToggle={event => setHistoryMatchesExpanded(event.currentTarget.open)} className="order-2 border-t border-zinc-200"><DisclosureSummary className="min-h-12 cursor-pointer content-center text-sm font-bold">Partidas da rodada atual</DisclosureSummary>{state.partidas.map((match, index) => match.status !== "aberta" && <article key={match.id} className="border-b border-zinc-200 py-4">

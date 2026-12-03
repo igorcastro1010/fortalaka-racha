@@ -8,6 +8,7 @@ import { ViewTabs } from "@/components/ui/ViewTabs";
 import { getRoundMatches, saveMatch, type Match, type MatchesState } from "@/lib/matches/repository";
 import { GoalPicker } from './GoalPicker';
 import { MatchCoverage } from './MatchCoverage';
+import { ResultsNumber } from "@/components/results/ResultsVisuals";
 
 export function LiveMatchScoring({ match, roundId, disabled, roundClosed, onSaved, onFinish, onClose, onCancel, onGoalLimit, penaltyRequired, penaltyWinner, onPenaltyWinner, coveragePending, onCoveragePending }: {
   match: Match; roundId: string; disabled: boolean; roundClosed: boolean;
@@ -96,7 +97,7 @@ export function LiveMatchScoring({ match, roundId, disabled, roundClosed, onSave
     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
       {teams.map((item, index) => <div key={item.id} className={index ? "col-start-3 row-start-1 text-center" : "col-start-1 row-start-1 text-center"}>
         <p className="min-h-10 break-words text-sm font-bold">{item.label}</p>
-        <p className="py-2 text-5xl font-black tabular-nums">{match[item.score]}</p>
+        <p className="py-2 text-5xl font-black tabular-nums" aria-live="polite"><ResultsNumber value={match[item.score]} /></p>
         {live ? <button disabled={blocked} aria-label={`Gol de ${item.label}`} onClick={() => setPicker({ teamId: item.id })} className="mx-auto flex min-h-12 w-full items-center justify-center gap-2 rounded bg-red-700 px-3 text-sm font-black text-white disabled:opacity-40"><Plus size={20} aria-hidden="true" />GOL</button> : <div className="flex justify-center gap-3">
           <button disabled={blocked || match[item.score] === 0} title={`Diminuir placar de ${item.label}`} aria-label={`Diminuir placar de ${item.label}`} onClick={() => void persist({ ...match, [item.score]: match[item.score] - 1 }, "Placar atualizado.")} className="flex h-11 w-11 items-center justify-center border border-zinc-300 disabled:opacity-40"><Minus size={18} /></button>
           <button disabled={blocked} title={`Aumentar placar de ${item.label}`} aria-label={`Aumentar placar de ${item.label}`} onClick={() => void persist({ ...match, [item.score]: match[item.score] + 1 }, "Placar atualizado.")} className="flex h-11 w-11 items-center justify-center bg-zinc-950 text-white disabled:opacity-40"><Plus size={18} /></button>

@@ -8,7 +8,6 @@ import {
   CalendarDays,
   ChartNoAxesColumnIncreasing,
   Clock3,
-  Flag,
   GitCompareArrows,
   House,
   LayoutGrid,
@@ -16,6 +15,7 @@ import {
   LogOut,
   MapPin,
   Star,
+  Trophy,
   UserRound,
   Users,
 } from "lucide-react";
@@ -59,7 +59,7 @@ const tabs: { id: Tab; label: string; icon: LucideIcon; motion: IconMotion }[] =
   { id: "racha", label: "Racha", icon: ListChecks, motion: "list" },
   { id: "teams", label: "Times", icon: Users, motion: "team" },
   { id: "evaluate", label: "Avaliação", icon: Star, motion: "star" },
-  { id: "results", label: "Resultados", icon: Flag, motion: "flag" },
+  { id: "results", label: "Resultados", icon: Trophy, motion: "flag" },
 ];
 
 export function FortalakaApp({ profile, initialPlayerId = null, initialTab = "home" }: { profile: Profile; initialPlayerId?: string | null; initialTab?: Tab }) {
@@ -119,7 +119,7 @@ export function FortalakaApp({ profile, initialPlayerId = null, initialTab = "ho
           {visitedTabs.has('home') && <div hidden={activeTab !== 'home'}><Activity mode={activeTab === 'home' && !publicPlayerId ? 'visible' : 'hidden'}><HomeScreen profile={profile} onOpenProfile={() => navigate("profile")} onOpenRacha={() => navigate("racha")} onOpenEvaluate={() => navigate("evaluate")} onOpenResults={() => navigate("results")} onOpenTeams={() => navigate("teams")} /></Activity></div>}
           {visitedTabs.has('racha') && <div hidden={activeTab !== 'racha'}><Activity mode={activeTab === 'racha' && !publicPlayerId ? 'visible' : 'hidden'}><RachaScreen profile={profile} onOpenResults={() => navigate("results")} onOpenTeams={() => navigate("teams")} onOpenEvaluation={() => navigate("evaluate")} /></Activity></div>}
           {visitedTabs.has('teams') && <div hidden={activeTab !== 'teams'}><Activity mode={activeTab === 'teams' && !publicPlayerId ? 'visible' : 'hidden'}><TeamsScreen profile={profile} /></Activity></div>}
-          {visitedTabs.has('results') && <div hidden={activeTab !== 'results'}><Activity mode={activeTab === 'results' && !publicPlayerId ? 'visible' : 'hidden'}><ResultsScreen profile={profile} /></Activity></div>}
+          {visitedTabs.has('results') && <div hidden={activeTab !== 'results'}><Activity mode={activeTab === 'results' && !publicPlayerId ? 'visible' : 'hidden'}><ResultsScreen profile={profile} onOpenTeams={() => navigate("teams")} /></Activity></div>}
           {visitedTabs.has('profile') && <div hidden={activeTab !== 'profile'}><Activity mode={activeTab === 'profile' && !publicPlayerId ? 'visible' : 'hidden'}><ProfileScreen profile={profile} /></Activity></div>}
           {visitedTabs.has('evaluate') && <div hidden={activeTab !== 'evaluate'}><Activity mode={activeTab === 'evaluate' && !publicPlayerId ? 'visible' : 'hidden'}><EvaluationArea profile={profile} /></Activity></div>}
           </>}
