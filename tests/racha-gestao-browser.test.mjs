@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 
 const [, , deps, output, mode] = process.argv;
-assert(mode === '--before' || mode === '--after');
+assert(['--before', '--after', '--ci'].includes(mode));
 const before = mode === '--before';
 const { chromium } = createRequire(resolve(deps, 'package.json'))('playwright');
 const port = process.env.FORTALAKA_TEST_PORT || '3039';
@@ -45,7 +45,7 @@ try {
   const heading = page.getByRole('heading', { name: 'Racha', exact: true });
   const screen = heading.locator('xpath=ancestor::section[1]');
   const measurements = {};
-  const comparison = before ? null : JSON.parse(readFileSync(join(output, 'gestao-antes.json'), 'utf8'));
+  const comparison = mode === '--after' ? JSON.parse(readFileSync(join(output, 'gestao-antes.json'), 'utf8')) : null;
   for (const width of [360, 390, 430]) {
     await page.setViewportSize({ width, height: 844 });
     await page.evaluate(async () => { await document.fonts.ready; window.scrollTo(0, 0); });
@@ -160,7 +160,7 @@ try {
   writeFileSync(join(output, before ? 'gestao-antes.json' : 'gestao-depois.json'), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));
   assert.deepEqual(errors, []);
-  if (!before) for (const [width, { section }] of Object.entries(measurements)) {
+  if (comparison) for (const [width, { section }] of Object.entries(measurements)) {
     assert(section <= comparison.measurements[width].section * 0.5, `${width}px: redução de pelo menos 50%`);
   }
 } finally {

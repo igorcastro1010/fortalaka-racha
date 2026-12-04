@@ -78,13 +78,30 @@ try {
   const shared=await page.evaluate(()=>window.sharedSports.text);
   assert.match(shared,/Partidas disputadas/);
   assert.doesNotMatch(shared,/Caixa|saldo|R\$|penalidade|ausência/i);
+  await page.evaluate(()=>{
+    const nativeOpen=window.open;
+    window.open=(...args)=>{
+      const result=nativeOpen.apply(window,args);
+      if(result) result.print=()=>{};
+      return result;
+    };
+  });
+  const popupEvent=page.waitForEvent('popup');
+  await report.getByRole('button',{name:'Salvar em PDF'}).click();
+  const printable=await popupEvent;
+  await printable.getByRole('heading',{name:'Financeiro'}).waitFor();
+  const printCDP=await printable.context().newCDPSession(printable);
+  const pdf=await printCDP.send('Page.printToPDF');
+  assert(Buffer.from(pdf.data,'base64').subarray(0,5).equals(Buffer.from('%PDF-')));
+  await printable.close();
+  await mkdir('test-results',{recursive:true});
   for (const width of [360,390,430,1024]){
     await page.setViewportSize({width,height:844});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    if(width===390) await page.screenshot({path:'test-results/admin-relatorio-mobile.png',fullPage:true});
   }
   const metrics=(await cdp.send('Performance.getMetrics')).metrics;
   assert(metrics.some(m=>m.name==='Nodes'&&m.value>0));
-  await mkdir('test-results',{recursive:true});
   await page.screenshot({path:'test-results/admin-relatorio.png',fullPage:true});
   assert.deepEqual(errors,[]);
   await page.goto(url+'/?role=jogador');

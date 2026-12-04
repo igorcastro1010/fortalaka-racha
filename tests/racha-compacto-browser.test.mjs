@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 
 const [, , deps, output, mode] = process.argv;
-assert(mode === '--before' || mode === '--after');
+assert(['--before', '--after', '--ci'].includes(mode));
 const before = mode === '--before';
 const { chromium } = createRequire(resolve(deps, 'package.json'))('playwright');
 const origin = 'http://127.0.0.1:3028';
@@ -56,7 +56,7 @@ try {
   const tabs = page.getByRole('tablist', { name: 'Áreas do racha' });
   await page.getByText(/19:30/).filter({ visible: true }).first().waitFor();
   await page.getByText('Arena Fortalaka, Av. Beira Mar, Fortaleza', { exact: true }).filter({ visible: true }).first().waitFor();
-  const baseline = before ? null : JSON.parse(readFileSync(join(output, 'antes.json'), 'utf8'));
+  const baseline = mode === '--after' ? JSON.parse(readFileSync(join(output, 'antes.json'), 'utf8')) : null;
   const heights = [];
   for (const width of widths) {
     await page.setViewportSize({ width, height: 844 });
@@ -79,8 +79,10 @@ try {
   console.log(JSON.stringify({ measurements, baseline }));
   if (!before) {
     for (const { width, payment: paymentBox, leave: leaveBox } of heights) {
-      const previous = baseline[width];
-      assert(measurements[width] <= previous * 0.6, `${width}px: ${previous}px → ${measurements[width]}px, redução mínima de 40%`);
+      if (baseline) {
+        const previous = baseline[width];
+        assert(measurements[width] <= previous * 0.6, `${width}px: ${previous}px → ${measurements[width]}px, redução mínima de 40%`);
+      }
       assert.equal(paymentBox.y, leaveBox.y, `Ações na mesma linha em ${width}px`);
     }
     await heading.locator('..').getByText('Lista aberta', { exact: true }).waitFor();

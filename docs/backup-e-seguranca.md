@@ -7,7 +7,7 @@
 - O advisor ainda sinaliza funções SECURITY DEFINER para authenticated, RLS sem policy e proteção contra senhas vazadas. A ausência de policy pode ser intencional em tabelas de acesso exclusivo por RPC. O advisor de desempenho sinaliza FK sem índice, avaliação repetida de expressão RLS e policies permissivas sobrepostas. Avaliar volume e EXPLAIN antes de criar índices.
 - A busca pontual por padrões de chaves no estado versionado atual não encontrou correspondências. O histórico completo e todos os tipos de credenciais ainda precisam de uma varredura dedicada.
 - A atualização do Next.js e das dependências transitivas eliminou os alertas do npm audit nesta revisão.
-- Não há um backup completo de produção disponível neste ambiente para restaurar e comprovar. Nenhum backup restaurável está confirmado.
+- A organização está no plano Free. O acesso disponível não inclui listagem de backups, e nenhum dump real com objetos de Storage foi disponibilizado para comprovar a recuperação. Nenhum backup restaurável de produção está confirmado.
 
 ## Recuperação em ambiente isolado
 

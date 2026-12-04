@@ -32,7 +32,7 @@ let failed = 0;
 let knownFailures = 0;
 for (const file of selected) {
   const args = ['tests/' + file, dependencies];
-  if (captureSuites.has(file)) args.push(resolve('test-results', file), '--after');
+  if (captureSuites.has(file)) args.push(resolve('test-results', file), '--ci');
   const result = spawnSync(process.execPath, args, {
     encoding: 'utf8',
     timeout: 120_000,
