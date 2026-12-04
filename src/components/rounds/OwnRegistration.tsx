@@ -125,7 +125,7 @@ export function OwnRegistration({ round, profile, onUpdated, layout = "default" 
   const openPayment = registration && !revisionRequired && paymentsAvailable && !paymentOpen && (canChange || method === "pix") && <button type="button" onClick={() => setPaymentOpen(true)} className={onRacha ? "min-h-11 rounded-md px-1 text-left text-sm font-semibold underline hover:bg-zinc-100" : "min-h-11 text-sm font-semibold underline"}>{canChange ? "Ver ou alterar pagamento" : "Ver dados PIX"}</button>;
   const closePayment = paymentOpen && <button type="button" disabled={busy} onClick={() => { setPaymentOpen(false); setChoice(null); }} className={onRacha && registration ? "fk-secondary px-2" : "fk-secondary w-full"}>{registration ? "Fechar pagamento" : "Cancelar inscrição"}</button>;
   const reviewPayment = registration && revisionRequired && <button type="button" disabled={busy || !profile.active} onClick={() => void startJoin()} className={onRacha ? "fk-secondary px-2" : "fk-secondary w-full"}>Revisar cobrança</button>;
-  const leaveAction = canChange && registration && <button type="button" disabled={busy} onClick={() => void submit(false)} className={onRacha ? "inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-md px-1 text-sm font-semibold text-red-800 hover:bg-red-50 disabled:opacity-60" : "fk-secondary w-full"}>
+  const leaveAction = canChange && registration && <button type="button" disabled={busy} onClick={() => void submit(false)} className={onRacha ? "inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1.5 rounded-md px-1 text-sm font-semibold text-red-800 hover:bg-red-50 disabled:opacity-60" : "fk-secondary w-full"}>
     <AppIcon icon={LogOut} size={16} />
     {busy ? "AGUARDE..." : onRacha ? "Sair da lista" : "SAIR DA LISTA"}
   </button>;
@@ -156,7 +156,7 @@ export function OwnRegistration({ round, profile, onUpdated, layout = "default" 
     {paymentOpen && canChange && registration && method !== registration.paymentMethod && method && <button disabled={busy} onClick={saveMethod} className="fk-primary w-full">{busy ? "SALVANDO..." : "SALVAR FORMA DE PAGAMENTO"}</button>}
     {(!onRacha || !registration) && closePayment}
     {onRacha && (reviewPayment || openPayment || (registration && closePayment) || leaveAction) && (
-      <div className="flex flex-wrap items-center justify-between gap-x-1">
+      <div className="flex items-stretch justify-between gap-x-1">
         {reviewPayment}
         {openPayment}
         {registration && closePayment}
