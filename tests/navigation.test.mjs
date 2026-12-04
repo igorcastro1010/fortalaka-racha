@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 const dependencies = createRequire(resolve(process.argv[2], 'package.json'));
 const { build } = dependencies('esbuild');
 const { JSDOM } = dependencies('jsdom');
-const fixture = spawn(process.execPath, ['tests/preview-sorteio.mjs', process.argv[2], process.argv[2], '--app', '--payments'], { stdio: ['ignore', 'pipe', 'inherit'] });
+const fixture = spawn(process.execPath, ['tests/preview-sorteio.mjs', process.argv[2], process.argv[2], '--app', '--payments', '--no-css'], { stdio: ['ignore', 'pipe', 'inherit'] });
 const originalFetch = globalThis.fetch;
 const requests=[];
 const completedReads=[];

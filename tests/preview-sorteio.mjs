@@ -93,7 +93,7 @@ createRoot(document.getElementById('root')!).render(location.pathname==='/compar
 const navigation=join(output,'navigation.ts');
 writeFileSync(navigation,`export function useRouter(){return {replace(){},refresh(){}};}`);
 await build({entryPoints:[join(output,'main.tsx')],outfile:join(output,'app.js'),bundle:true,jsx:'automatic',define:{'process.env':'{}'},tsconfig:resolve('tsconfig.json'),nodePaths:[resolve('node_modules')],plugins:[{name:'isolated-client',setup(b){b.onResolve({filter:/^@\/lib\/supabase\/client$/},()=>({path:client}));b.onResolve({filter:/^next\/navigation$/},()=>({path:navigation}));}}]});
-writeFileSync(join(output,'app.css'),readBuiltCss());
+writeFileSync(join(output,'app.css'),process.argv.includes('--no-css') ? '' : readBuiltCss());
 writeFileSync(join(output,'index.html'),'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Validação isolada</title><link rel="stylesheet" href="/app.css"></head><body style="--font-geist-sans:Geist,Arial,sans-serif"><div id="root"></div><script src="/app.js"></script></body></html>');
 const photo=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64');
 const uploaded=new Map();let queue=Promise.resolve();
