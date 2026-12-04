@@ -21,6 +21,7 @@ import { type RoundParticipant, type RoundStatus } from "@/lib/teams/repository"
 import { useRachaScreen } from "./useRachaScreen";
 const CashTool = lazy(() => import("../admin/CashTool"));
 const MaterialsTool = lazy(() => import("../admin/MaterialsTool"));
+const MonthlyReportTool = lazy(() => import("../admin/MonthlyReportTool"));
 
 export function RachaScreen({ profile, onOpenResults, onOpenTeams, onOpenEvaluation }: {
   profile: Profile;
@@ -180,6 +181,7 @@ export function RachaScreen({ profile, onOpenResults, onOpenTeams, onOpenEvaluat
           finance: round && round.paymentsAvailable !== false && <RoundFinance roundId={round.roundId} participants={round.participants} onUpdated={loadRound} />,
           cash: profile.active && <CashTool />,
           materials: profile.active && <MaterialsTool />,
+          reports: profile.active && <MonthlyReportTool />,
           settings: round && <div className="mt-2 border-t border-zinc-200">
             <RoundForm key={`${round.roundId}-${round.status}-${round.date}-${round.time}-${round.address}`}
               round={round.status === "finalizado" ? undefined : round} onSaved={handleRoundSaved} onEditingChange={setEditingRound} />

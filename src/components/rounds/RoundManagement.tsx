@@ -1,7 +1,7 @@
 "use client";
 
 import { Activity, Suspense, useId, useState, type ReactNode } from "react";
-import { ArrowRight, Banknote, CalendarDays, CircleAlert, ClipboardCheck, Package, Settings2, ShieldAlert, UsersRound, Wallet } from "lucide-react";
+import { ArrowRight, Banknote, CalendarDays, CircleAlert, ClipboardCheck, FileChartColumn, Package, Settings2, ShieldAlert, UsersRound, Wallet } from "lucide-react";
 import { AppIcon, DisclosureSummary } from "@/components/ui/AppIcon";
 
 const frequentTools = [
@@ -16,6 +16,7 @@ const otherTools = [
   { id: "finish", label: "Encerrar rodada", icon: CircleAlert },
   { id: "cash", label: "Caixa", icon: Banknote },
   { id: "materials", label: "Materiais", icon: Package },
+  { id: "reports", label: "Relatórios", icon: FileChartColumn },
 ] as const;
 
 type Tool = (typeof frequentTools | typeof otherTools)[number];
@@ -77,7 +78,7 @@ export function RoundManagement({ visible, tools, next, onReopen, busy, createNe
     </details>
     {[...frequentTools, ...otherTools].map(tool => tools[tool.id] && <div
       key={tool.id} id={`${id}-${tool.id}`} hidden={selected !== tool.id}>
-      {visited.has(tool.id) && (tool.id === "settings" || tool.id === "cash" || tool.id === "materials"
+      {visited.has(tool.id) && (tool.id === "settings" || tool.id === "cash" || tool.id === "materials" || tool.id === "reports"
         ? <Activity mode={visible && selected === tool.id ? "visible" : "hidden"}><Suspense fallback={<p role="status">Carregando ferramenta…</p>}>{tools[tool.id]}</Suspense></Activity>
         : tools[tool.id])}
     </div>)}
