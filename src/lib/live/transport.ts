@@ -8,8 +8,8 @@ export function mutationDomains(url: string, method: string): readonly Domain[] 
   const resource = path.slice('/rest/v1/'.length);
   if (resource.startsWith('rpc/')) {
     const name = resource.slice(4);
-    if (/^(ler_|avatars_da_rodada$|medias_jogador$|push_ativo$|chave_publica_push$)/.test(name)) return [];
-    if (['inscricao_rodada', 'alterar_forma_pagamento', 'atualizar_pagamento'].includes(name)) return TABLE_DOMAINS.racha_participantes;
+    if (/^(ler_|avatars_da_rodada$|medias_jogador$|push_ativo$|chave_publica_push$|consultar_penalidades_inscricao$|consultar_revisao_financeira$|precisa_reaceitar_penalidades$)/.test(name)) return [];
+    if (['inscricao_rodada', 'aceitar_penalidades_e_inscrever', 'aceitar_revisao_financeira', 'alterar_forma_pagamento', 'atualizar_pagamento'].includes(name)) return TABLE_DOMAINS.racha_participantes;
     if (['marcar_notificacoes_lidas', 'limpar_notificacoes_lidas'].includes(name)) return ['notifications'];
     return ALL_DOMAINS;
   }

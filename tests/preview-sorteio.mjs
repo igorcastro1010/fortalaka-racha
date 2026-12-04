@@ -149,7 +149,7 @@ createServer(async(req,res)=>{
  if(req.url==='/api'){
   const parts=[];for await(const chunk of req)parts.push(chunk);const input=JSON.parse(Buffer.concat(parts).toString());const job=queue.then(()=>api(input));queue=job.catch(()=>{});
   const result=await job;
-  if(!result.error && ((input.kind==='rpc'&&!/^(ler_|avatars_da_rodada$|medias_jogador$)/.test(input.name)) || (input.kind==='table'&&input.op!=='select')))for(const client of eventClients)client.write('data: '+JSON.stringify(input.kind==='table'?input.table:['inscricao_rodada','alterar_forma_pagamento','atualizar_pagamento'].includes(input.name)?'racha_participantes':'*')+'\n\n');
+   if(!result.error && ((input.kind==='rpc'&&!/^(ler_|avatars_da_rodada$|medias_jogador$|consultar_penalidades_inscricao$|consultar_revisao_financeira$|precisa_reaceitar_penalidades$)/.test(input.name)) || (input.kind==='table'&&input.op!=='select')))for(const client of eventClients)client.write('data: '+JSON.stringify(input.kind==='table'?input.table:['inscricao_rodada','aceitar_penalidades_e_inscrever','aceitar_revisao_financeira','alterar_forma_pagamento','atualizar_pagamento'].includes(input.name)?'racha_participantes':'*')+'\n\n');
   res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result));return;
  }
  const assetUrl=new URL(req.url??'/',origin);
