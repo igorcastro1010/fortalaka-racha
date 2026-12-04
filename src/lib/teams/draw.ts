@@ -16,13 +16,16 @@ export type TeamDraw = {
   teams: DrawTeam[];
 };
 
+export type DrawMode = "random" | "balanced";
+export type OverallByPlayer = ReadonlyMap<string, number>;
+
 export const MAX_PLAYERS_PER_TEAM = 5;
 
 export function getTeamCount(playerCount: number) {
   return Math.ceil(playerCount / MAX_PLAYERS_PER_TEAM);
 }
 
-export function drawTeams(players: TeamPlayer[]): TeamDraw {
+export function drawTeams(players: TeamPlayer[], overalls?: OverallByPlayer): TeamDraw {
   if (!players.length) {
     throw new Error("Nenhum participante disponível para sorteio.");
   }
@@ -50,7 +53,75 @@ export function drawTeams(players: TeamPlayer[]): TeamDraw {
     };
   });
 
+  if (overalls) balanceTeams(teams, shuffled, overalls);
   return { teams };
+}
+
+function ratingReference(players: readonly TeamPlayer[], overalls: OverallByPlayer) {
+  const scores = players.flatMap(player => {
+    const score = overalls.get(player.jogadorId ?? player.id);
+    return score !== undefined && Number.isFinite(score) && score >= 0 && score <= 100 ? [[player.id, score] as const] : [];
+  });
+  const sorted = scores.map(([, score]) => score).sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const midpoint = Math.floor(sorted.length / 2);
+  return {
+    byId: new Map(scores),
+    median: (sorted[midpoint] + sorted[Math.floor((sorted.length - 1) / 2)]) / 2,
+  };
+}
+
+function balanceTeams(teams: DrawTeam[], players: TeamPlayer[], overalls: OverallByPlayer) {
+  const reference = ratingReference(players, overalls);
+  if (!reference || teams.length < 2) return;
+  const score = (player: TeamPlayer) => reference.byId.get(player.id) ?? reference.median;
+  const groups = teams.map(team => ({ team, size: team.players.splice(0).length, sum: 0 }));
+  const ordered = [...players].sort((a, b) => score(b) - score(a));
+  for (const player of ordered) {
+    const target = groups.filter(g => g.team.players.length < g.size).reduce((a, b) => {
+      const projected = (g: typeof a) => (g.sum + (g.size - g.team.players.length) * reference.median) / g.size;
+      return projected(b) < projected(a) ? b : a;
+    });
+    target.team.players.push(player);
+    target.sum += score(player);
+  }
+  // Single exchanges improve the distance to the roster mean while preserving team sizes.
+  const mean = ordered.reduce((sum, player) => sum + score(player), 0) / ordered.length;
+  for (let pass = 0; pass < ordered.length; pass++) {
+    let bestGain = 1e-8;
+    let exchange: (() => void) | undefined;
+    for (const [index, a] of groups.entries()) for (const b of groups.slice(index + 1)) {
+      const deviation = (sum: number, size: number) => (sum / size - mean) ** 2;
+      const before = deviation(a.sum, a.size) + deviation(b.sum, b.size);
+      for (const [i, first] of a.team.players.entries()) for (const [j, second] of b.team.players.entries()) {
+        const delta = score(second) - score(first);
+        const gain = before - deviation(a.sum + delta, a.size) - deviation(b.sum - delta, b.size);
+        if (gain <= bestGain) continue;
+        bestGain = gain;
+        exchange = () => {
+          a.team.players[i] = second;
+          b.team.players[j] = first;
+          a.sum += delta;
+          b.sum -= delta;
+        };
+      }
+    }
+    if (!exchange) break;
+    exchange();
+  }
+}
+
+export function summarizeBalance(draw: TeamDraw, overalls: OverallByPlayer) {
+  const reference = ratingReference(draw.teams.flatMap(team => team.players), overalls);
+  if (!reference) return null;
+  const teams = draw.teams.map(team => {
+    const scores = team.players.map(player => reference.byId.get(player.id));
+    const unassessed = scores.filter(score => score === undefined).length;
+    const average = scores.length ? scores.reduce<number>((sum, score) => sum + (score ?? reference.median), 0) / scores.length : 0;
+    return { id: team.id, average, unassessed };
+  });
+  const averages = teams.map(team => team.average);
+  return { teams, difference: Math.max(...averages) - Math.min(...averages) };
 }
 
 export function swapPlayers(draw: TeamDraw, fromPlayerId: string, toPlayerId: string): TeamDraw {

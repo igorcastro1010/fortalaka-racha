@@ -1,5 +1,6 @@
 import { RefreshCw, Shuffle } from "lucide-react";
 import { AppIcon } from "@/components/ui/AppIcon";
+import type { DrawMode } from "@/lib/teams/draw";
 
 export function TeamDrawControls({
   hasDraw,
@@ -9,6 +10,8 @@ export function TeamDrawControls({
   adjustMode,
   isSaving,
   isDrawing,
+  mode,
+  onModeChange,
   onDraw,
   onToggleAdjust,
   onConfirm,
@@ -21,6 +24,8 @@ export function TeamDrawControls({
   adjustMode: boolean;
   isSaving: boolean;
   isDrawing: boolean;
+  mode: DrawMode;
+  onModeChange: (mode: DrawMode) => void;
   onDraw: () => void;
   onToggleAdjust: () => void;
   onConfirm: () => void;
@@ -29,6 +34,14 @@ export function TeamDrawControls({
   return (
     <div className="order-20 grid gap-2">
       {!listClosed && !confirmed && !finalized && <p className="text-sm text-zinc-600">Feche a lista na aba Racha para sortear os times.</p>}
+      {!finalized && <label className="grid gap-1 text-xs font-bold text-zinc-700">
+        Modo de sorteio
+        <select value={mode} onChange={event => onModeChange(event.target.value === "balanced" ? "balanced" : "random")}
+          disabled={isSaving} className="min-h-11 rounded-lg border border-zinc-200 bg-white px-3 text-sm">
+          <option value="random">Aleatório</option>
+          <option value="balanced">Equilibrado por overall</option>
+        </select>
+      </label>}
       <button
         onClick={onDraw}
         disabled={(!listClosed && !confirmed) || finalized || !canDraw || isSaving}

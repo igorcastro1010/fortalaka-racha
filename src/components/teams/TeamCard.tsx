@@ -4,12 +4,14 @@ import type { DrawTeam, TeamPlayer } from "@/lib/teams/draw";
 
 export function TeamCard({
   team,
+  estimate,
   currentPlayerId,
   selectedPlayerId,
   adjustMode,
   onPlayerClick,
 }: {
   team: DrawTeam;
+  estimate?: { average: number; unassessed: number };
   currentPlayerId: string;
   selectedPlayerId: string | null;
   adjustMode: boolean;
@@ -21,6 +23,7 @@ export function TeamCard({
         <div>
           <h3 className="break-words text-lg font-black">{team.name}</h3>
           <p className="text-xs font-black uppercase tracking-normal text-zinc-500">{team.players.length} jogadores</p>
+          {estimate && <p className="text-xs text-zinc-600">Overall médio estimado {estimate.average.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} · {estimate.unassessed} sem nota válida</p>}
         </div>
         <span className="rounded-full bg-neutral-950 px-3 py-1 text-xs font-black text-white">
           #{String(team.number).padStart(2, "0")}

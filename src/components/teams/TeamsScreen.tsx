@@ -10,7 +10,9 @@ import { useConfirmation } from "@/components/ui/useConfirmation";
 import { isOrganizer, type Profile } from "@/lib/auth/roles";
 import { checkRoundTeamsState, confirmRoundDraw, fetchRoundTeamsState, fetchRoundTeamsView, saveRoundDraw } from "@/lib/teams/browser-operations";
 import { useLiveRefresh } from '@/components/live/useLiveRefresh';
-import { drawTeams, getTeamCount, hasCompleteTeams, swapPlayers, type TeamDraw, type TeamPlayer } from "@/lib/teams/draw";
+import { drawTeams, getTeamCount, hasCompleteTeams, summarizeBalance, swapPlayers, type DrawMode, type OverallByPlayer, type TeamDraw, type TeamPlayer } from "@/lib/teams/draw";
+import { getPlayerStatistics } from "@/lib/matches/repository";
+import { validOverall } from "@/lib/players/ranking";
 import type { RoundTeamsState } from "@/lib/teams/repository";
 import { RoundStatusBadge } from "./RoundStatusBadge";
 import { TeamDrawControls } from "./TeamDrawControls";
@@ -25,6 +27,8 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
   const [view, setView] = useState<"times" | "ajustes">("times");
   const [roundState, setRoundState] = useState<RoundTeamsState | null>(null);
   const [draw, setDraw] = useState<TeamDraw | null>(null);
+  const [drawMode, setDrawMode] = useState<DrawMode>("random");
+  const [scoreSnapshot, setScoreSnapshot] = useState<{ roundId: string; scores: OverallByPlayer } | null>(null);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [adjustMode, setAdjustMode] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -88,6 +92,8 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
   const confirmedPlayersCount = fieldPlayersToUse.length;
   const teamsToFormCount = getTeamCount(confirmedPlayersCount);
   const hasPlayersToDraw = confirmedPlayersCount > 0;
+  const balance = organizer && draw && scoreSnapshot && scoreSnapshot.roundId === roundState?.roundId
+    ? summarizeBalance(draw, scoreSnapshot.scores) : null;
 
   async function reloadPersistedTeams() {
     const updatedState = await fetchRoundTeamsState();
@@ -125,12 +131,19 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
 
     try {
       const fresh = await checkRoundTeamsState(roundState, 'A rodada mudou. Atualize antes de sortear.');
-      const nextDraw = drawTeams(fresh.fieldPlayers);
+      const scores = drawMode === "balanced" ? new Map((await getPlayerStatistics()).flatMap(player => {
+        const overall = validOverall(player);
+        return overall === null ? [] : [[player.jogador_id, overall] as const];
+      })) : undefined;
+      const nextDraw = drawTeams(fresh.fieldPlayers, scores);
       await saveRoundDraw(fresh.roundId, nextDraw.teams, fresh.version);
       await reloadPersistedTeams();
+      setScoreSnapshot(scores ? { roundId: fresh.roundId, scores } : null);
       setAdjustMode(false);
       setSelectedPlayerId(null);
-      setMessage("Times sorteados e salvos como rascunho.");
+      setMessage(scores && !summarizeBalance(nextDraw, scores)
+        ? "Sem avaliações válidas entre os participantes. Sorteio aleatório salvo como rascunho."
+        : "Times sorteados e salvos como rascunho.");
     } catch (drawError) {
       logError("Sorteio de times", drawError);
       setError("Não foi possível salvar o sorteio. Tente novamente.");
@@ -254,6 +267,8 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
           isSaving={isSaving}
           onDraw={handleDrawTeams}
           isDrawing={isDrawing}
+          mode={drawMode}
+          onModeChange={setDrawMode}
           onToggleAdjust={() => {
             setAdjustMode((current) => !current);
             setSelectedPlayerId(null);
@@ -284,10 +299,12 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
       {canShowTeams && draw ? (
         <div className="order-10 space-y-3">
           <p className="flex items-center justify-between text-[10px] font-black uppercase tracking-normal text-zinc-600">Composição dos times<span className="rounded-full bg-zinc-100 px-3 py-1">{confirmed ? "Confirmado" : "Rascunho"}</span></p>
+          {balance && <p className="text-xs font-semibold text-zinc-700">Equilíbrio estimado · diferença de {balance.difference.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} pontos entre as médias</p>}
           {draw.teams.map((team) => (
             <TeamCard
               key={team.id}
               team={team}
+              estimate={balance?.teams.find(entry => entry.id === team.id)}
               currentPlayerId={profile.id}
               selectedPlayerId={selectedPlayerId}
               adjustMode={view === "ajustes" && adjustMode && organizer && listClosed && !isSaving}
