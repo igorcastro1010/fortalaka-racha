@@ -51,7 +51,7 @@ if(process.argv.includes('--serve'))console.log(`Demonstração isolada: ${url}`
 else {
  let browser;
  try{
-  browser=await chromium.launch({headless:true,channel:'chrome'});const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  browser=await chromium.launch({headless:true});const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);await page.getByLabel('Jogador A').selectOption('a');await page.getByLabel('Jogador B').selectOption('b');
   await page.getByRole('link',{name:'Notificações, 2 não lidas',exact:true}).waitFor();
   const countReads=await page.evaluate(()=>window.notificationCountReads);

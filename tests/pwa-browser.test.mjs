@@ -33,7 +33,7 @@ if(process.argv.includes('--serve'))console.log('PWA isolada: '+url);
 else {
  let browser;
  try {
-  browser=await chromium.launch({headless:true,channel:'chrome'});const context=await browser.newContext();
+  browser=await chromium.launch({headless:true});const context=await browser.newContext();
   const page=await context.newPage();async function waitBrowser(predicate){for(let n=0;n<150;n++){if(await page.evaluate(predicate)===true)return;await new Promise(done=>setTimeout(done,100));}throw new Error('Estado assíncrono do navegador não alcançado');}const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url+'/private');await page.waitForFunction(()=>navigator.serviceWorker.controller);
   const cdp=await context.newCDPSession(page);await cdp.send('Page.enable');

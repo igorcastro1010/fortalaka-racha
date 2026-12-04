@@ -45,7 +45,7 @@ if(serve) console.log(`Preview V1.2: ${url} (dados ficticios, sem Supabase remot
 else {
 let browser;
 try {
- browser=await chromium.launch({headless:true,channel:'chrome'});const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url);assert.equal(await page.evaluate(()=>window.calls?.length ?? 0),0,'Nenhuma leitura antes de abrir');
  const open=()=>page.getByRole('button',{name:'Evolução, histórico e conquistas'}).click();
  await open();await page.getByText('+20 pontos na última rodada').waitFor();await page.getByRole('img',{name:/Evolução do overall/}).waitFor();
