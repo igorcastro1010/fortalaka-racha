@@ -52,7 +52,8 @@ export default function MaterialsTool() {
         p_despesa: type === "compra" && expenseMode === "existing" ? fields.get("despesa") : null, p_centavos: price };
     const key = JSON.stringify(args);
     const id = pending.current?.key === key ? pending.current.id : crypto.randomUUID();
-    pending.current = { key, id, sending: true };
+    const submission = { key, id, sending: true };
+    pending.current = submission;
     setFeedback(null);
     setBusy(true);
     try {
@@ -63,7 +64,7 @@ export default function MaterialsTool() {
       form.reset();
       setFeedback({ error: false, text: register ? "Material cadastrado." : "Movimentação registrada." });
     } catch (cause) {
-      pending.current.sending = false;
+      submission.sending = false;
       setFeedback({ error: true, text: cause instanceof Error ? cause.message : "Não foi possível gravar a movimentação." });
     } finally { setBusy(false); }
   }
@@ -96,15 +97,15 @@ export default function MaterialsTool() {
       </ul>}
       {data.itens.length > 0 && <details><summary className="min-h-11 cursor-pointer content-center font-bold">Registrar movimentação</summary>
         <form className="grid gap-2" onSubmit={event => void submit(event,false)}>
-          <label>Equipamento<select className={inputStyle} required value={materialId} onChange={event=>setMaterialId(event.target.value)}><option value="">Selecione</option>{data.itens.map(item=><option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
-          <label>Movimento<select className={inputStyle} value={type} onChange={event=>setType(event.target.value)}>{options(movements)}</select></label>
+          <label>Equipamento<select aria-label="Equipamento" className={inputStyle} required value={materialId} onChange={event=>setMaterialId(event.target.value)}><option value="">Selecione</option>{data.itens.map(item=><option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
+          <label>Movimento<select aria-label="Movimento" className={inputStyle} value={type} onChange={event=>setType(event.target.value)}>{options(movements)}</select></label>
           {type !== "conservacao" && <label>Quantidade<input className={inputStyle} type="number" name="quantidade" min={1} max={99999} required /></label>}
           <label>Conservação<select key={materialId + "-status"} name="estado" className={inputStyle} defaultValue={material?.estado}>{options(conditions)}</select></label>
           <label>Responsável<input key={materialId + "-owner"} className={inputStyle} name="responsavel" defaultValue={material?.responsavel} required maxLength={100} /></label>
           <label>Descrição<input className={inputStyle} name="descricao" required maxLength={200} /></label>
           {type === "compra" && <>
-            <label>Despesa do Caixa<select className={inputStyle} value={expenseMode} onChange={event=>setExpenseMode(event.target.value)}><option value="">Registrar somente no inventário</option><option value="existing" disabled={!data.despesas.length}>Vincular despesa existente</option><option value="new" disabled={!data.caixa_ativo}>Criar despesa associada</option></select></label>
-            {expenseMode === "existing" && <label>Despesa<select className={inputStyle} name="despesa" required><option value="">Selecione</option>{data.despesas.map(item=><option key={item.id} value={item.id}>{item.data} · {item.descricao} · {formatMoney(item.valor_centavos)}</option>)}</select></label>}
+            <label>Despesa do Caixa<select aria-label="Despesa do Caixa" className={inputStyle} value={expenseMode} onChange={event=>setExpenseMode(event.target.value)}><option value="">Registrar somente no inventário</option><option value="existing" disabled={!data.despesas.length}>Vincular despesa existente</option><option value="new" disabled={!data.caixa_ativo}>Criar despesa associada</option></select></label>
+            {expenseMode === "existing" && <label>Despesa<select aria-label="Despesa" className={inputStyle} name="despesa" required><option value="">Selecione</option>{data.despesas.map(item=><option key={item.id} value={item.id}>{item.data} · {item.descricao} · {formatMoney(item.valor_centavos)}</option>)}</select></label>}
             {expenseMode === "new" && <label>Valor (R$)<input className={inputStyle} name="valor" inputMode="decimal" required /></label>}
           </>}
           <button className="fk-primary" type="submit" disabled={busy}>Salvar movimentação</button>

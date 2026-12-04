@@ -102,7 +102,7 @@ export default function CashTool() {
       <details><summary className="min-h-11 cursor-pointer content-center font-bold">Novo lançamento</summary>
         <form className="grid gap-2" onSubmit={event => void submit(event)}>
           <label>Tipo<select className={inputStyle} value={type} onChange={event => setType(event.target.value)}><option value="despesa">Despesa</option><option value="receita">Receita extraordinária</option></select></label>
-          {type === "despesa" && <label>Categoria<select name="categoria" className={inputStyle}>{cashCategories.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
+          {type === "despesa" && <label>Categoria<select aria-label="Categoria" name="categoria" className={inputStyle}>{cashCategories.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
           <label>Valor (R$)<input className={inputStyle} name="valor" inputMode="decimal" required /></label>
           <label>Data<input className={inputStyle} name="data" type="date" required min={data.inicio} max={fortalezaToday()} defaultValue={fortalezaToday()} /></label>
           <label>Descrição<input className={inputStyle} name="descricao" required maxLength={200} /></label>
