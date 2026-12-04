@@ -37,7 +37,7 @@ jobs:
           deno-version: v2.9.6
       - if: matrix.suite == 'unit'
         shell: bash
-        run: deno run --allow-env tests/push-edge.test.mjs | tee test-results/push-edge.log
+        run: deno run --node-modules-dir=none --no-lock --allow-env tests/push-edge.test.mjs 2>&1 | tee test-results/push-edge.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
