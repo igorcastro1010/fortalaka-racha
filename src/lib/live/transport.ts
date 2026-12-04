@@ -11,7 +11,7 @@ export function mutationDomains(url: string, method: string): readonly Domain[] 
     if (/^(ler_|avatars_da_rodada$|medias_jogador$|push_ativo$|chave_publica_push$|consultar_penalidades_inscricao$|consultar_revisao_financeira$|precisa_reaceitar_penalidades$)/.test(name)) return [];
     if (['inscricao_rodada', 'aceitar_penalidades_e_inscrever', 'aceitar_revisao_financeira', 'alterar_forma_pagamento', 'atualizar_pagamento'].includes(name)) return TABLE_DOMAINS.racha_participantes;
     if (['marcar_notificacoes_lidas', 'limpar_notificacoes_lidas'].includes(name)) return ['notifications'];
-    if (['configurar_caixa', 'registrar_caixa', 'reverter_caixa'].includes(name)) return ['payments'];
+    if (['configurar_caixa', 'registrar_caixa', 'reverter_caixa', 'cadastrar_material', 'movimentar_material'].includes(name)) return ['payments'];
     return ALL_DOMAINS;
   }
   return TABLE_DOMAINS[resource] ?? ALL_DOMAINS;
