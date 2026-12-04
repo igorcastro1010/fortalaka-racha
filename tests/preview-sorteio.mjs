@@ -67,6 +67,10 @@ if(process.argv.includes('--payments')) {
  await db.exec(readFileSync('supabase/penalidades-isencao.sql','utf8'));
 }
 await db.exec(readFileSync('supabase/migrations/20261203040013_cobertura_jogador.sql','utf8'));
+const adminTools=process.argv.includes('--admin-tools');
+if(adminTools) for(const file of ['20261204180000_ranking_temporada','20261204181000_caixa','20261204182000_materiais','20261204183000_relatorio_mensal']){
+ await db.exec(readFileSync(`supabase/migrations/${file}.sql`,'utf8'));
+}
 const client=join(output,'client.ts');
 writeFileSync(client,`
 import {createFixtureClient} from ${JSON.stringify(resolve('tests/fixture-client.mjs'))};
@@ -109,9 +113,16 @@ async function api(input){
    if(process.argv.includes('--payments')) specs.ler_cobrancas_penalidades_rodada=['p_racha'];
    if(process.argv.includes('--payments')) Object.assign(specs,{precisa_reaceitar_penalidades:['p_racha'],ler_painel_penalidades:[],configurar_penalidade_com_motivo:['p_centavos','p_motivo'],isentar_penalidade:['p_id','p_motivo'],ler_historico_penalidade:['p_id'],ler_pendencias_presenca:['p_racha'],ler_presencas_rodada:['p_racha'],registrar_presenca:['p_racha','p_jogador','p_presente','p_avaliacoes_esperadas']});
    if(process.argv.includes('--payments')) Object.assign(specs,{inscricao_rodada:['p_racha','p_tipo','p_entrar','p_forma_pagamento'],alterar_forma_pagamento:['p_participante','p_forma_pagamento'],atualizar_pagamento:['p_participante','p_status','p_valor'],consultar_penalidades_inscricao:['p_racha'],aceitar_penalidades_e_inscrever:['p_racha','p_forma_pagamento','p_aceito','p_total_centavos','p_penalidades']});
+   if(adminTools) Object.assign(specs,{
+    ler_ranking_periodo:['p_inicio','p_fim'],ler_caixa:['p_inicio','p_fim'],
+    configurar_caixa:['p_inicio','p_saldo_centavos'],registrar_caixa:['p_requisicao','p_tipo','p_categoria','p_centavos','p_data','p_descricao','p_forma'],
+    reverter_caixa:['p_lancamento','p_motivo'],ler_materiais:['p_pagina'],cadastrar_material:['p_requisicao','p_nome','p_categoria','p_estado','p_quantidade','p_minimo','p_responsavel'],
+    movimentar_material:['p_requisicao','p_material','p_tipo','p_quantidade','p_estado','p_responsavel','p_descricao','p_despesa','p_centavos'],
+    ler_relatorio_mensal:['p_mes'],
+   });
    const keys=specs[input.name];if(!keys)throw Error('RPC inválida');const values=keys.map(k=>['p_times','p_jogadores','p_penalidades'].includes(k)?JSON.stringify(input.args[k]):input.args[k]);
    const rows=(await db.query('select * from public.'+input.name+'('+values.map((_,i)=>'$'+(i+1)).join(',')+')',values)).rows;
-   data=['avatars_da_rodada','ler_estatisticas_jogadores','medias_jogador'].includes(input.name)?rows:rows[0]?.[input.name];
+   data=['avatars_da_rodada','ler_estatisticas_jogadores','ler_ranking_periodo','medias_jogador'].includes(input.name)?rows:rows[0]?.[input.name];
    // PGlite retorna numeric como texto; PostgREST serializa numeric como número JSON.
    if(input.name==='medias_jogador')data=rows.map(row=>({...row,...Object.fromEntries(['passe','chute','velocidade','defesa','fisico'].map(key=>[key,row[key]===null?null:Number(row[key])]))}));
   }else if(input.kind==='table'){
