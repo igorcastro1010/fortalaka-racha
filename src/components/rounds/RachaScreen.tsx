@@ -1,7 +1,7 @@
 "use client";
 
 import { EllipsisVertical, ListChecks, Plus, ShieldCheck, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { lazy, useState } from "react";
 import { AppIcon, DisclosureSummary, ScreenTitle, SuccessFeedback } from "@/components/ui/AppIcon";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { ViewTabs } from "@/components/ui/ViewTabs";
@@ -19,6 +19,7 @@ import { buildOrganizerOverview } from "@/lib/rounds/organizer-overview";
 import { type Profile } from "@/lib/auth/roles";
 import { type RoundParticipant, type RoundStatus } from "@/lib/teams/repository";
 import { useRachaScreen } from "./useRachaScreen";
+const CashTool = lazy(() => import("../admin/CashTool"));
 
 export function RachaScreen({ profile, onOpenResults, onOpenTeams, onOpenEvaluation }: {
   profile: Profile;
@@ -176,6 +177,7 @@ export function RachaScreen({ profile, onOpenResults, onOpenTeams, onOpenEvaluat
           </div>,
           attendance: round && <RoundAttendance roundId={round.roundId} participants={round.participants} />,
           finance: round && round.paymentsAvailable !== false && <RoundFinance roundId={round.roundId} participants={round.participants} onUpdated={loadRound} />,
+          cash: profile.active && <CashTool />,
           settings: round && <div className="mt-2 border-t border-zinc-200">
             <RoundForm key={`${round.roundId}-${round.status}-${round.date}-${round.time}-${round.address}`}
               round={round.status === "finalizado" ? undefined : round} onSaved={handleRoundSaved} onEditingChange={setEditingRound} />
