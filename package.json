@@ -8,7 +8,12 @@
     "start": "next start",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "lint:typed": "eslint --config eslint.typed.config.mjs ."
+    "lint:typed": "eslint --config eslint.typed.config.mjs .",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node scripts/run-tests.mjs unit",
+    "test:sql": "node scripts/run-tests.mjs sql",
+    "test:integration": "node scripts/run-tests.mjs integration",
+    "test:e2e": "node scripts/run-tests.mjs e2e"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -19,13 +24,17 @@
     "react-dom": "19.2.8"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
     "@eslint/js": "^9.39.5",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.0",
+    "jsdom": "31.0.1",
+    "playwright": "1.64.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "typescript-eslint": "^8.74.0"

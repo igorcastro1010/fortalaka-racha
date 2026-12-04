@@ -1,7 +1,7 @@
 name: Verificacoes
 on:
   push:
-    branches: [master]
+    branches: [master, codex/pacote-evolucao]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -9,14 +9,18 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+env:
+  NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-public-key
+  NEXT_TELEMETRY_DISABLED: '1'
 jobs:
-  build:
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-public-key
-      NEXT_TELEMETRY_DISABLED: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [unit, sql, integration]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,6 +28,44 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      - run: node --test tests/ranking.test.mjs
-      - run: npm run build
+      - run: npm run test:${{ matrix.suite }}
+      - uses: denoland/setup-deno@v2
+        if: matrix.suite == 'unit'
+        with:
+          deno-version: v2.9.6
+      - if: matrix.suite == 'unit'
+        run: deno run --allow-env tests/push-edge.test.mjs | tee test-results/push-edge.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-${{ matrix.suite }}
+          path: test-results/
+          if-no-files-found: ignore
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint -- --max-warnings 0
+      - run: npm run build -- --webpack
+      - run: npm run typecheck
+      - run: npx --no-install playwright install --with-deps chromium webkit
+      - run: npm run test:e2e
+      - name: Validar servidor de produção local
+        run: |
+          mkdir -p test-results
+          npm start -- --hostname 127.0.0.1 --port 3021 >test-results/next.log 2>&1 &
+          trap 'kill $!' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3021/login >/dev/null
+          node tests/pwa-production.test.mjs http://127.0.0.1:3021 | tee test-results/pwa-production.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-browser
+          path: test-results/
+          if-no-files-found: ignore

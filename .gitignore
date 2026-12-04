@@ -45,3 +45,4 @@ next-env.d.ts
 
 # local development knowledge graph
 graphify-out/
+/test-results/
