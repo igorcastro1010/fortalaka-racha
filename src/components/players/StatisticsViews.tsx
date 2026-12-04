@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { getPlayerStatistics, type PlayerStatistics } from "@/lib/matches/repository";
+import { getPlayerStatistics, getSeasonRanking, type PlayerStatistics } from "@/lib/matches/repository";
 import { PlayerIdentity } from "@/components/players/PlayerIdentity";
 import { GitCompareArrows, Trophy } from "lucide-react";
 import { DisclosureSummary, AppIcon } from "@/components/ui/AppIcon";
@@ -11,6 +11,7 @@ import { PlayerJourney } from "./PlayerJourney";
 import { VisualShareCard } from "@/components/results/VisualShareCard";
 import { rankingVisualCard } from "@/lib/results/visual-card";
 import { useViewData } from '@/components/live/useViewData';
+import { rankingPeriods, rankingRange, type RankingPeriod } from "@/lib/players/ranking-period";
 
 function useStatistics(playerId?: string) {
   const state = useViewData(`statistics:${playerId ?? 'all'}`, ['statistics', 'ratings', 'profile'], signal => getPlayerStatistics(playerId, signal));
@@ -28,21 +29,41 @@ function ReadStatus({ loading, error, reload }: { loading: boolean; error: strin
 }
 
 export function RankingScreen({ sort, onSortChange }: { sort: RankingSort; onSortChange: (sort: RankingSort) => void }) {
-  const state = useStatistics();
-  const ranking = useMemo(() => sortRanking(state.data, sort), [state.data, sort]);
+  const [period, setPeriod] = useState<RankingPeriod>("all");
+  const [offset, setOffset] = useState(0);
+  const range = rankingRange(period, offset);
+  const rangeKey = range ? `${range.start}:${range.end}` : "all";
+  const state = useViewData(`statistics:${rangeKey}`, ['statistics', 'ratings', 'profile'], signal =>
+    range ? getSeasonRanking(range.start, range.end, signal) : getPlayerStatistics(undefined, signal));
+  const ranking = useMemo(() => sortRanking(state.data ?? [], sort), [state.data, sort]);
   const activeLabel = rankingOptions.find(option => option.id === sort)!.label;
   return <section aria-label="Ranking dos jogadores" className="min-w-0 space-y-2.5"><div className="fk-results-hero rounded-2xl px-3.5 py-3 text-white"><h3 className="flex items-center gap-2 text-lg font-black"><AppIcon icon={Trophy} size={20} className="text-red-500" />Ranking</h3><p className="mt-0.5 text-sm text-zinc-200">{sort === "geral" ? "Classificação por overall — maior nota primeiro" : `${activeLabel} — maior valor primeiro`}</p></div>
+    <div className="flex flex-wrap items-end gap-2">
+      <label className="grid gap-1 text-xs font-bold text-zinc-700">Período
+        <select aria-label="Período" className="min-h-11 rounded-lg border border-zinc-200 bg-white px-2 text-sm" value={period} onChange={event => {
+          const next = rankingPeriods.find(option => option.id === event.target.value);
+          if (next) { setPeriod(next.id); setOffset(0); }
+        }}>
+          {rankingPeriods.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+        </select>
+      </label>
+      {range && <div className="flex flex-1 items-center justify-between gap-2 rounded-lg border border-zinc-200 text-sm">
+        <button className="min-h-11 min-w-11 font-bold" aria-label="Período anterior" onClick={() => setOffset(n => n + 1)}>‹</button>
+        <span aria-live="polite" className="text-center font-semibold">{range.label}</span>
+        <button className="min-h-11 min-w-11 font-bold disabled:opacity-40" aria-label="Próximo período" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - 1))}>›</button>
+      </div>}
+    </div>
     <div role="group" aria-label="Ordenação do ranking" className="flex w-full min-w-0 gap-2 overflow-x-auto pb-2">
       {rankingOptions.map(option => <button key={option.id} type="button" aria-pressed={sort === option.id} onClick={() => onSortChange(option.id)} className={`fk-press min-h-11 shrink-0 rounded-lg px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 ${sort === option.id ? "bg-red-700 text-white" : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"}`}>{option.label}</button>)}
     </div>
     <ReadStatus {...state} />
     <a href="/comparar" className="fk-secondary"><AppIcon icon={GitCompareArrows} size={16} />Comparar jogadores</a>
-    {!state.error && !state.loading && !state.data.length && <EmptyState icon={Trophy} title="O ranking começa em campo" description="O desempenho dos jogadores aparece aqui depois das partidas." />}
+    {!state.error && !state.loading && !ranking.length && <EmptyState icon={Trophy} title={range ? "Sem dados neste período" : "O ranking começa em campo"} description={range ? "Selecione outro período para consultar a classificação." : "O desempenho dos jogadores aparece aqui depois das partidas."} />}
     {!state.error && !state.loading && ranking.length > 0 && <details className="rounded-xl border border-zinc-200 bg-white px-3">
       <DisclosureSummary className="min-h-11 text-sm font-bold">Compartilhar imagem</DisclosureSummary>
-      <VisualShareCard embedded cards={[{ id: sort, label: `Ranking · ${activeLabel}`, data: rankingVisualCard(ranking, sort, activeLabel) }]} />
+      <VisualShareCard embedded cards={[{ id: `${sort}:${rangeKey}`, label: `Ranking · ${activeLabel}`, data: rankingVisualCard(ranking, sort, activeLabel, range?.label) }]} />
     </details>}
-    {!state.error && ranking.length > 0 && <RankingList key={sort} ranking={ranking} sort={sort} />}
+    {!state.error && ranking.length > 0 && <RankingList key={`${sort}:${rangeKey}`} ranking={ranking} sort={sort} />}
   </section>;
 }
 

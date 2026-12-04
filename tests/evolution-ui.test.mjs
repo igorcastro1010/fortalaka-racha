@@ -36,7 +36,7 @@ createRoot(document.getElementById('root')).render(<><p>Demonstração local · 
 await build({entryPoints:[entry],outfile:join(output,'app.js'),bundle:true,jsx:'automatic',define:{'process.env':'{}'},tsconfig:resolve('tsconfig.json'),nodePaths:[resolve('node_modules')],plugins:[{name:'fixture',setup(b){
  b.onResolve({filter:/^@\/lib\/supabase\/client$/},()=>({path:client}));
  b.onResolve({filter:/^@\/lib\/matches\/repository$/},()=>({path:'stats',namespace:'fixture'}));
- b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`export async function getPlayerStatistics(id){const rows=${JSON.stringify(players)};return id?rows.filter(p=>p.jogador_id===id):rows;}`}));
+ b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`export async function getPlayerStatistics(id){const rows=${JSON.stringify(players)};return id?rows.filter(p=>p.jogador_id===id):rows;} export async function getSeasonRanking(){return [];}`}));
 }}]});
 const css = readBuiltCss();
 const server=createServer((request,response)=>{

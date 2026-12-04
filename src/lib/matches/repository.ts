@@ -57,6 +57,11 @@ export async function getPlayerStatistics(playerId?: string, signal?: AbortSigna
   check(error);
   return (data ?? []) as PlayerStatistics[];
 }
+export async function getSeasonRanking(start: string, end: string, signal?: AbortSignal): Promise<PlayerStatistics[]> {
+  const { data, error } = await withReadSignal(createClient().rpc("ler_ranking_periodo", { p_inicio: start, p_fim: end }), signal);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as PlayerStatistics[];
+}
 export async function getRoundMatches(roundId: string, signal?: AbortSignal): Promise<MatchesState> {
   const { data, error } = await withReadSignal(createClient().rpc("ler_partidas_rodada", { p_racha: roundId }), signal);
   check(error);

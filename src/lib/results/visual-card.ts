@@ -6,8 +6,8 @@ export type VisualCard = { title: string; subtitle: string; facts: { label: stri
 export type RoundVisualKind = 'resultado' | 'artilharia' | 'destaques';
 
 /** Recebe exatamente a ordenação visível na tela. Nenhum dado de autenticação vai ao card. */
-export function rankingVisualCard(players: readonly PlayerStatistics[], sort: RankingSort, filterLabel: string): VisualCard {
-  return { title: 'RANKING', subtitle: `Classificação atual · ${filterLabel}`, facts: [], rows: players.slice(0, 5).map((p, index) => ({
+export function rankingVisualCard(players: readonly PlayerStatistics[], sort: RankingSort, filterLabel: string, periodLabel?: string): VisualCard {
+  return { title: 'RANKING', subtitle: `${periodLabel ?? 'Classificação atual'} · ${filterLabel}`, facts: [], rows: players.slice(0, 5).map((p, index) => ({
     place: index + 1, name: p.nome, avatarUrl: p.avatar_url,
     value: String(sort === 'geral' || sort === 'nota' ? p.quantidade_avaliacoes >= 2 ? p.nota_geral_100 ?? '--' : '--' : p[sort]),
     label: sort === 'geral' || sort === 'nota' ? 'overall /100' : filterLabel.toLocaleLowerCase('pt-BR'),

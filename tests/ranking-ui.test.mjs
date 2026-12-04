@@ -30,13 +30,14 @@ createRoot(document.getElementById('root')).render(<App />);
 `);
 await build({entryPoints:[entry],outfile:bundle,bundle:true,platform:'browser',jsx:'automatic',define:{'process.env':'{}'},tsconfig:resolve('tsconfig.json'),nodePaths:[resolve('node_modules')],plugins:[{name:'isolated-statistics',setup(builder){
   builder.onResolve({filter:/^@\/lib\/matches\/repository$/},()=>({path:'statistics',namespace:'test'}));
-  builder.onLoad({filter:/.*/,namespace:'test'},()=>({contents:"export async function getPlayerStatistics(){return fetch('/stats').then(response=>response.json());}"}));
+  builder.onLoad({filter:/.*/,namespace:'test'},()=>({contents:"export async function getPlayerStatistics(){return fetch('/stats').then(response=>response.json());} export async function getSeasonRanking(start,end){return fetch('/season?start='+start+'&end='+end).then(response=>response.json());}"}));
 }}]});
 const css = readBuiltCss();
 let requests=0;
 const server=createServer((request,response)=>{
   if(request.url?.endsWith('.woff2')){response.setHeader('Content-Type','font/woff2');response.end(readFileSync(join('.next/static/media',basename(request.url))));return;}
   if(request.url==='/stats'){requests++;response.setHeader('Content-Type','application/json');response.end(JSON.stringify(rows));return;}
+  if(request.url?.startsWith('/season?')){requests++;response.setHeader('Content-Type','application/json');response.end(JSON.stringify(rows.slice(0, 2)));return;}
   response.setHeader('Content-Type',request.url==='/app.js'?'text/javascript':request.url==='/app.css'?'text/css':'text/html; charset=utf-8');
   response.end(request.url==='/app.js'?readFileSync(bundle):request.url==='/app.css'?css:'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"></head><body style="margin:0;background:#f4f4f5;--font-geist-sans:Geist,Arial,sans-serif"><main id="root" style="max-width:430px;margin:auto;padding:16px"></main><script src="/app.js"></script></body></html>');
 });
@@ -80,7 +81,13 @@ try {
       })),false,`A unidade ${label} deve ficar inteira em uma linha (${width}px)`);
       if(label==='Assistências')await page.screenshot({path:join(output,`assistencias-${width}.png`),fullPage:true});
     }
-    assert.equal(requests,before,'Filtros não devem disparar requisições');
+    assert.equal(requests,before,'Categorias não devem disparar requisições');
+    await page.getByLabel('Período',{exact:true}).selectOption('month');
+    await page.getByRole('status').filter({hasText:'Exibindo 2 de 2 jogadores'}).waitFor();
+    await page.getByRole('button',{name:'Período anterior'}).click();
+    await page.getByRole('status').filter({hasText:'Exibindo 2 de 2 jogadores'}).waitFor();
+    await page.getByLabel('Período',{exact:true}).selectOption('all');
+    await page.getByRole('status').filter({hasText:'Exibindo 6 de 6 jogadores'}).waitFor();
     await page.keyboard.press('Tab');
     assert(await page.locator(':focus-visible').count()>0,'Foco visível por teclado');
     await filters.getByRole('button',{name:'Jogos',exact:true}).click();

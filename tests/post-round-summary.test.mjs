@@ -27,7 +27,7 @@ createRoot(document.getElementById('root')).render(<PostRoundSummary roundId="ro
 `);
 await build({ entryPoints: [entry], outfile: bundle, bundle: true, platform: 'browser', jsx: 'automatic', define: { 'process.env': '{}' }, tsconfig: resolve('tsconfig.json'), nodePaths: [resolve('node_modules')], plugins: [{ name: 'isolated-statistics', setup(builder) {
   builder.onResolve({ filter: /^@\/lib\/matches\/repository$/ }, () => ({ path: 'statistics', namespace: 'test' }));
-  builder.onLoad({ filter: /.*/, namespace: 'test' }, () => ({ contents: 'export async function getPlayerStatistics() { return []; }' }));
+  builder.onLoad({ filter: /.*/, namespace: 'test' }, () => ({ contents: 'export async function getPlayerStatistics() { return []; } export async function getSeasonRanking() { return []; }' }));
 } }] });
 const css = readBuiltCss();
 const html = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"></head><body style="margin:0;background:#f4f4f5"><main id="root" style="max-width:430px;margin:auto;padding:16px"></main><script src="/app.js"></script></body></html>';
