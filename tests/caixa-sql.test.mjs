@@ -20,6 +20,8 @@ try {
   assert.equal((await read()).receitas,0,'correção de pagamento anterior não importa receita histórica');
   await receive('pendente',null);
   assert.equal((await read()).pendente,1500);
+  await receive('recebido',0);
+  assert.equal((await read()).receitas,0);
   await receive('recebido',15);
   await receive('recebido',15);
   let view=await read();
