@@ -1,0 +1,87 @@
+name: Homologação isolada
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/pacote-evolucao]
+    paths:
+      - .github/workflows/homologacao.yml
+      - scripts/homologacao/**
+      - tests/evolucao-admin-browser.test.mjs
+      - supabase/migrations/**
+permissions:
+  contents: read
+concurrency:
+  group: homologacao-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      HOMOLOGACAO_APP_URL: http://127.0.0.1:3021
+      PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.64.0-noble@sha256:06a9939e57531807f8d5fd76ce44b53165ffb7d7501d87ab10e285c20b1e971f
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '3.5.0'
+      - run: npm ci
+      - name: Iniciar Supabase descartável
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/homologacao/supabase" test-results
+          cat > "$RUNNER_TEMP/homologacao/supabase/config.toml" <<'EOF'
+          project_id = "fortalaka_homologacao"
+          [db]
+          major_version = 17
+          [db.seed]
+          enabled = false
+          [auth]
+          site_url = "http://127.0.0.1:3021"
+          EOF
+          supabase start --workdir "$RUNNER_TEMP/homologacao" \
+            -x studio,postgres-meta,edge-runtime,logflare,vector,supavisor,mailpit > "$RUNNER_TEMP/supabase-start.log" 2>&1 || {
+            tail -40 "$RUNNER_TEMP/supabase-start.log" | sed -E 's/(sb_(secret|publishable)_[^ ]+|eyJ[A-Za-z0-9_.-]+)/[redacted]/g'
+            exit 1
+          }
+          supabase status --workdir "$RUNNER_TEMP/homologacao" -o env > "$RUNNER_TEMP/supabase-local.env"
+          source "$RUNNER_TEMP/supabase-local.env"
+          test "$API_URL" = http://127.0.0.1:54321
+          anon="${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
+          service="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
+          test -n "$anon" && test -n "$service"
+          echo "::add-mask::$anon"
+          echo "::add-mask::$service"
+          printf 'NEXT_PUBLIC_SUPABASE_URL=%s\nNEXT_PUBLIC_SUPABASE_ANON_KEY=%s\nHOMOLOGACAO_SERVICE_KEY=%s\n' \
+            "$API_URL" "$anon" "$service" >> "$GITHUB_ENV"
+      - name: Aplicar base e quatro migrações
+        run: bash scripts/homologacao/aplicar.sh
+      - name: Preparar contas sintéticas
+        run: node scripts/homologacao/rest.mjs seed
+      - run: npm run build -- --webpack
+      - name: Validar o app com Auth e PostgREST reais
+        shell: bash
+        run: |
+          npm start -- --hostname 127.0.0.1 --port 3021 >test-results/homologacao-next.log 2>&1 &
+          trap 'kill $!' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$HOMOLOGACAO_APP_URL/login" >/dev/null
+          docker run --rm --network host --ipc=host --user "$(id -u):$(id -g)" \
+            -v "$PWD:/work" -w /work -e HOMOLOGACAO_APP_URL "$PLAYWRIGHT_IMAGE" \
+            node tests/evolucao-admin-browser.test.mjs | tee test-results/homologacao-browser.log
+      - name: Verificar perfis, reenvio, estorno e Storage
+        shell: bash
+        run: node scripts/homologacao/rest.mjs verify | tee test-results/homologacao-api.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: homologacao-isolada
+          path: test-results/
+          if-no-files-found: ignore
+      - name: Parar a pilha descartável
+        if: always()
+        run: supabase stop --workdir "$RUNNER_TEMP/homologacao"

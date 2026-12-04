@@ -6,13 +6,15 @@ import { chromium } from 'playwright';
 
 const deps=resolve(process.argv[2] ?? 'node_modules');
 const port=3063;
-const url=`http://127.0.0.1:${port}`;
-const fixture=spawn(process.execPath,['tests/preview-sorteio.mjs',deps,deps,'--app','--payments','--admin-tools'],{
+const homologacao=process.env.HOMOLOGACAO_APP_URL;
+if(homologacao) assert.equal(homologacao,'http://127.0.0.1:3021');
+const url=homologacao || `http://127.0.0.1:${port}`;
+const fixture=homologacao ? null : spawn(process.execPath,['tests/preview-sorteio.mjs',deps,deps,'--app','--payments','--admin-tools'],{
   env:{...process.env,FORTALAKA_TEST_PORT:String(port)},stdio:['ignore','pipe','inherit'],
 });
 let browser;
 try {
-  await new Promise((done,fail)=>{
+  if(fixture) await new Promise((done,fail)=>{
     fixture.stdout.on('data',chunk=>{if(String(chunk).includes('Validação isolada:'))done();});
     fixture.once('error',fail);fixture.once('exit',code=>fail(Error('Fixture saiu: '+code)));
   });
@@ -27,7 +29,15 @@ try {
   await page.addInitScript(()=>{
     Object.defineProperty(navigator,'share',{value:async payload=>{window.sharedSports=payload;}});
   });
-  await page.goto(url);
+  async function login(target,role) {
+    await target.goto(url+'/login');
+    await target.getByLabel('E-mail',{exact:true}).fill(`homologacao-${role}@example.com`);
+    await target.getByLabel('Senha',{exact:true}).fill('Fortalaka-fixture-2026!');
+    await target.getByRole('button',{name:'Entrar',exact:true}).click();
+    await target.getByRole('navigation',{name:'Navegação principal'}).waitFor();
+  }
+  if(homologacao) await login(page,'organizador');
+  else await page.goto(url);
   const management=async()=>{
     await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Racha',exact:true}).click();
     await page.getByRole('tab',{name:'Gestão',exact:true}).click();
@@ -117,11 +127,19 @@ try {
   await page.locator('select').filter({has:page.locator('option[value="balanced"]')}).selectOption('balanced');
   await draw.click();
   await page.getByText('Sem avaliações válidas entre os participantes.',{exact:false}).waitFor();
-  await page.goto(url+'/?role=jogador');
-  await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Racha',exact:true}).click();
-  assert.equal(await page.getByRole('tab',{name:'Gestão',exact:true}).count(),0);
+  const viewer=homologacao ? await browser.newPage() : page;
+  if(homologacao) {
+    await login(viewer,'jogador');
+    await viewer.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Resultados',exact:true}).click();
+    await viewer.getByRole('tab',{name:'Ranking',exact:true}).click();
+    await viewer.getByLabel('Período',{exact:true}).selectOption('month');
+    await viewer.getByRole('button',{name:'Gols',exact:true}).click();
+    await viewer.locator('article').first().getByText('Jogador Homologação',{exact:true}).waitFor();
+  } else await viewer.goto(url+'/?role=jogador');
+  await viewer.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Racha',exact:true}).click();
+  assert.equal(await viewer.getByRole('tab',{name:'Gestão',exact:true}).count(),0);
   console.log('OK: caixa, compra sem duplicação, relatório, CSV, compartilhamento esportivo, acesso de jogador e Chrome DevTools.');
 } finally {
   await browser?.close();
-  fixture.kill();
+  fixture?.kill();
 }
