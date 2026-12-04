@@ -112,6 +112,12 @@ declare
 begin
   if (old.status_pagamento,old.valor_pagamento) is not distinct from (new.status_pagamento,new.valor_pagamento)
     or not exists (select 1 from public.caixa_config where inicio <= dia) then return new; end if;
+  if old.status_pagamento = 'recebido' and new.status_pagamento = 'recebido'
+    and not exists (select 1 from public.caixa_lancamentos l where l.participante_id = new.id and l.reverte is null
+      and not exists(select 1 from public.caixa_lancamentos r where r.reverte = l.id)) then
+    -- Uma correção cadastral em recebimento anterior à abertura não é uma entrada de caixa.
+    return new;
+  end if;
   if old.status_pagamento = 'recebido' then
     insert into public.caixa_lancamentos(tipo,categoria,valor_centavos,data,descricao,forma,responsavel,participante_id,reverte)
       select l.tipo,l.categoria,l.valor_centavos,dia,'Reversão do recebimento da rodada',l.forma,ator,new.id,l.id

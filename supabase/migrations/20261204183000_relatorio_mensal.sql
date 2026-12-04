@@ -47,7 +47,9 @@ select jsonb_build_object(
       f.created_at >= (p_inicio::timestamp at time zone 'America/Fortaleza') and f.created_at < (p_fim::timestamp at time zone 'America/Fortaleza')),
     'penalidades_quitadas',(select count(distinct i.penalidade_id) from public.historico_quitacoes_penalidade h
       join public.quitacoes_penalidade_itens i on i.quitacao_id=h.quitacao_id where h.acao='recebido'
-      and h.created_at >= (p_inicio::timestamp at time zone 'America/Fortaleza') and h.created_at < (p_fim::timestamp at time zone 'America/Fortaleza')),
+      and h.created_at >= (p_inicio::timestamp at time zone 'America/Fortaleza') and h.created_at < (p_fim::timestamp at time zone 'America/Fortaleza')
+      and not exists (select 1 from public.historico_quitacoes_penalidade reversao where reversao.quitacao_id=h.quitacao_id
+        and reversao.acao='revertido' and reversao.created_at < (p_fim::timestamp at time zone 'America/Fortaleza'))),
     'penalidades_isentas',(select count(distinct i.penalidade_id) from public.historico_isencoes_penalidade i where
       i.created_at >= (p_inicio::timestamp at time zone 'America/Fortaleza') and i.created_at < (p_fim::timestamp at time zone 'America/Fortaleza')),
     'equipamentos_adquiridos',coalesce((select sum(m.quantidade) from public.materiais_movimentos m

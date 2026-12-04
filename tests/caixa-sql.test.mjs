@@ -16,6 +16,8 @@ try {
   await receive('recebido',15);
   await db.query('select public.configurar_caixa($1,$2)',[today,5000]);
   assert.equal((await read()).receitas,0,'sem importação histórica');
+  await receive('recebido',16);
+  assert.equal((await read()).receitas,0,'correção de pagamento anterior não importa receita histórica');
   await receive('pendente',null);
   assert.equal((await read()).pendente,1500);
   await receive('recebido',15);
