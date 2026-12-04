@@ -10,7 +10,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 env:
-  NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+  NEXT_PUBLIC_SUPABASE_URL: https://supabase.example.invalid
   NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-public-key
   NEXT_TELEMETRY_DISABLED: '1'
 jobs:
@@ -28,12 +28,15 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - if: matrix.suite == 'unit'
+        run: npm audit --audit-level=high
       - run: npm run test:${{ matrix.suite }}
       - uses: denoland/setup-deno@v2
         if: matrix.suite == 'unit'
         with:
           deno-version: v2.9.6
       - if: matrix.suite == 'unit'
+        shell: bash
         run: deno run --allow-env tests/push-edge.test.mjs | tee test-results/push-edge.log
       - uses: actions/upload-artifact@v4
         if: always()
@@ -57,6 +60,7 @@ jobs:
       - run: npx --no-install playwright install --with-deps chromium webkit
       - run: npm run test:e2e
       - name: Validar servidor de produção local
+        shell: bash
         run: |
           mkdir -p test-results
           npm start -- --hostname 127.0.0.1 --port 3021 >test-results/next.log 2>&1 &

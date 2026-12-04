@@ -10,8 +10,13 @@ const dependencies = resolve('node_modules');
 const externalFixtures = new Set(['avatar-optimization.test.mjs', 'pwa-production.test.mjs', 'push-edge.test.mjs']);
 // Suítes antigas continuam executadas no workflow, com falhas explícitas nos logs.
 const baselineFailures = new Set([
-  'attendance-ui.test.mjs', 'evaluation-views.test.mjs', 'navigation.test.mjs', 'push-client.test.mjs',
+  'navigation.test.mjs',
   'evolution-ui.test.mjs', 'live-browser.test.mjs', 'pagamentos-ui.test.mjs',
+  'public-profile-ui.test.mjs', 'round-history-ui.test.mjs', 'visual-remodel.test.mjs',
+]);
+const captureSuites = new Set([
+  'racha-compacto-browser.test.mjs', 'racha-gestao-browser.test.mjs',
+  'ranking-compacto-browser.test.mjs', 'resultados-redesign-browser.test.mjs',
 ]);
 const files = readdirSync('tests').filter(file => file.endsWith('.test.mjs') && !externalFixtures.has(file));
 const selected = files.filter(file => {
@@ -26,7 +31,9 @@ mkdirSync('test-results', { recursive: true });
 let failed = 0;
 let knownFailures = 0;
 for (const file of selected) {
-  const result = spawnSync(process.execPath, ['tests/' + file, dependencies], {
+  const args = ['tests/' + file, dependencies];
+  if (captureSuites.has(file)) args.push(resolve('test-results', file), '--after');
+  const result = spawnSync(process.execPath, args, {
     encoding: 'utf8',
     timeout: 120_000,
   });

@@ -82,7 +82,7 @@ function fixture() {
     let signouts = 0, redirects = 0, error = '';
     const context = { isSigningOut: false, setIsSigningOut() {}, setSignOutError: value => error = value,
       cleanupPushOnLogout: f.api.cleanupPushOnLogout,
-      createClient: () => ({ auth: { signOut: async () => { signouts++; return {}; } } }),
+      signOutBrowserSession: async () => { signouts++; return {}; },
       router: { replace: () => redirects++, refresh() {} } };
     await runInNewContext(`${handler}\nhandleSignOut()`, context);
     assert.equal(signouts, 1, scenario); assert.equal(redirects, 1, scenario); assert.equal(error, '', scenario);

@@ -194,6 +194,9 @@ try {
   await click('Aumentar placar de Time 1');
   await waitFor(()=>document.querySelector('dialog[open]')?.open);
   await click('FINALIZAR');
+  await click('Histórico');
+  const completedMatches=[...document.querySelectorAll('summary')].find(element=>element.textContent.trim()==='Partidas da rodada atual');
+  if(completedMatches && !completedMatches.parentElement.open) await act(async()=>completedMatches.click());
   await waitFor(()=>document.body.textContent.includes('Vencedor: Time 1'));
   assert.equal(document.querySelectorAll('article').length,1);
   await click('Ranking');

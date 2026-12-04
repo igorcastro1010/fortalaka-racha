@@ -60,6 +60,8 @@ const bundle = await build({
             return { total: 2, respondentes: 0, abertas: f.state.open };
           }
           export async function getEvaluationPending() { return []; }
+          export async function getEvaluationRounds() { return []; }
+          export async function getEvaluationDetails() { return null; }
           export async function setRoundEvaluationsOpen(roundId, open) {
             const f = fixture(); f.toggles.push({ roundId, open });
             if (f.toggleError) throw new Error(f.toggleError);
