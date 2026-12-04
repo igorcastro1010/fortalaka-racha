@@ -9,10 +9,13 @@ if (!suites.includes(suite)) throw new Error('Informe uma suíte: ' + suites.joi
 const dependencies = resolve('node_modules');
 const externalFixtures = new Set(['avatar-optimization.test.mjs', 'pwa-production.test.mjs', 'push-edge.test.mjs']);
 // Suítes antigas continuam executadas no workflow, com falhas explícitas nos logs.
-const baselineFailures = new Set([
-  'navigation.test.mjs',
-  'evolution-ui.test.mjs', 'live-browser.test.mjs', 'pagamentos-ui.test.mjs',
-  'public-profile-ui.test.mjs', 'round-history-ui.test.mjs', 'visual-remodel.test.mjs',
+const baselineFailures = new Map([
+  ['evolution-ui.test.mjs', /waiting for event "download"/],
+  ['live-browser.test.mjs', /waiting for locator\('p\.text-6xl'\)/],
+  ['pagamentos-ui.test.mjs', /configuracoes: controles dentro da tela/],
+  ['public-profile-ui.test.mjs', /waiting for getByRole\('button', \{ name: 'Aumentar placar de Time 1'/],
+  ['round-history-ui.test.mjs', /AssertionError.*teams-players-\d+/],
+  ['visual-remodel.test.mjs', /waiting for getByRole\('button', \{ name: 'Aumentar placar de Time 1'/],
 ]);
 const captureSuites = new Set([
   'racha-compacto-browser.test.mjs', 'racha-gestao-browser.test.mjs',
@@ -38,11 +41,12 @@ for (const file of selected) {
     timeout: 120_000,
   });
   const passed = result.status === 0;
-  if (!passed && baselineFailures.has(file)) knownFailures++;
-  else if (!passed) failed++;
   const output = (result.stdout ?? '') + (result.stderr ?? '') + (result.error?.stack ?? '');
+  const known = !passed && baselineFailures.get(file)?.test(output);
+  if (known) knownFailures++;
+  else if (!passed) failed++;
   writeFileSync('test-results/' + file + '.log', output);
-  console.log((passed ? 'PASS ' : 'FAIL ') + file);
+  console.log((passed ? 'PASS ' : known ? 'BASELINE ' : 'FAIL ') + file);
   if (!passed) console.error(output);
 }
 console.log(suite + ' — ' + (selected.length - failed - knownFailures) + '/' + selected.length +
