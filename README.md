@@ -66,9 +66,11 @@ Preencha as duas variáveis de `.env.local` com a URL e a chave pública do seu 
 | Estatísticas históricas | [Partidas e estatísticas](docs/partidas-estatisticas.md) |
 | Encerramento da rodada | [Finalizar rodada](docs/finalizar-rodada.md) |
 | Sorteio | [Instalação do sorteio](docs/instalacao-sorteio-times.md) |
+| Evolução 0.2 | [Escopo, migrações e homologação](docs/pacote-evolucao-2026-12-04.md) |
+| Recuperação | [Backup e segurança](docs/backup-e-seguranca.md) |
 
 **Banco de dados:** os scripts SQL precisam ser aplicados separadamente. A presença do código no GitHub e o deploy do frontend não confirmam a instalação das migrações no Supabase.
 
 ## Verificações automáticas
 
-O workflow executa lint, testes existentes de ordenação do ranking e build. Esses testes não substituem as suítes SQL, os testes de navegação ou a validação do banco remoto. Clique no badge para consultar o resultado real da execução.
+O workflow usa Node 24 e credenciais fictícias. Executa lint, build Webpack, TypeScript, testes unitários, SQL com PGlite, integração e Playwright. Os logs e as capturas ficam nos artefatos da execução. Use `npm run test:unit`, `npm run test:sql`, `npm run test:integration` e `npm run test:e2e` para repetir as suítes. O E2E precisa do build e de Chromium e WebKit instalados pelo Playwright.
