@@ -107,7 +107,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
     setError("");
     setMessage("");
 
-    if (!listClosed && !confirmed) {
+    if (roundStatus === "aberto" || (!listClosed && !confirmed)) {
       setError("Feche a lista da rodada antes de sortear os times.");
       return;
     }
@@ -274,7 +274,7 @@ export function TeamsScreen({ profile }: TeamsScreenProps) {
             setSelectedPlayerId(null);
           }}
           onConfirm={handleConfirmTeams}
-          canDraw={hasPlayersToDraw && !isLoading && !error}
+          canDraw={roundStatus !== "aberto" && hasPlayersToDraw && !isLoading && !error}
         />
       ) : null}
 
